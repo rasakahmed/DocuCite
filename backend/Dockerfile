@@ -15,7 +15,8 @@ COPY app ./app
 COPY migrations ./migrations
 COPY alembic.ini ./
 
-RUN pip install --upgrade pip && pip install .
+RUN pip install --upgrade pip \
+    && pip install --extra-index-url https://download.pytorch.org/whl/cpu .
 
 # Create non-root runtime user and private upload directory
 RUN useradd --create-home --shell /bin/bash appuser \

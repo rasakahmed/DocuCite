@@ -107,7 +107,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             for err in exc.errors()
         ]
         return _error_response(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            422,
             "VALIDATION_ERROR",
             "Request payload validation failed.",
             details=sanitized_errors,
