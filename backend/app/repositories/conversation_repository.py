@@ -72,6 +72,7 @@ class ConversationRepository:
         *,
         collection_id: uuid.UUID | None = None,
         document_id: uuid.UUID | None = None,
+        limit: int | None = None,
     ) -> list[tuple[Conversation, int]]:
         stmt = (
             select(Conversation, func.count(Message.id))
@@ -84,8 +85,16 @@ class ConversationRepository:
             stmt = stmt.where(Conversation.document_id == document_id)
 
         stmt = stmt.group_by(Conversation.id).order_by(Conversation.updated_at.desc())
+        if limit is not None:
+            stmt = stmt.limit(limit)
         rows = (await self._session.execute(stmt)).all()
         return [(row[0], int(row[1])) for row in rows]
+
+    async def count_for_user(self, user_id: uuid.UUID) -> int:
+        result = await self._session.execute(
+            select(func.count(Conversation.id)).where(Conversation.user_id == user_id)
+        )
+        return int(result.scalar_one())
 
     async def count_messages(self, conversation_id: uuid.UUID) -> int:
         result = await self._session.execute(
