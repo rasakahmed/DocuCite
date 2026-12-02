@@ -1,0 +1,142 @@
+{
+  "timestamp_utc": "2026-12-02 19:43:52 UTC",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "dataset_size": 54,
+  "corpus_500": {
+    "label": "Eval Corpus 500",
+    "chunk_size": 500,
+    "chunk_overlap": 80,
+    "total_documents": 4,
+    "total_pages": 60,
+    "total_chunks": 120,
+    "ingestion_wall_ms": 4394
+  },
+  "corpus_250": {
+    "label": "Eval Corpus 250",
+    "chunk_size": 250,
+    "chunk_overlap": 40,
+    "total_documents": 4,
+    "total_pages": 60,
+    "total_chunks": 220,
+    "ingestion_wall_ms": 6887
+  },
+  "experiments": [
+    {
+      "experiment_id": "A",
+      "name": "Vector-Only (pgvector Cosine)",
+      "mode": "vector",
+      "chunk_size": 500,
+      "chunk_overlap": 80,
+      "overall_at_6": {
+        "k": 6,
+        "evaluated_count": 44,
+        "recall_at_k": 0.6363636363636364,
+        "precision_at_k": 0.16287878787878787,
+        "hit_rate_at_k": 0.7045454545454546,
+        "mrr": 0.5045454545454545,
+        "latency_p50_ms": 15.192250022664666,
+        "latency_p95_ms": 17.4118300084956
+      },
+      "overall_at_3": {
+        "k": 3,
+        "evaluated_count": 44,
+        "recall_at_k": 0.5909090909090909,
+        "precision_at_k": 0.26515151515151514,
+        "hit_rate_at_k": 0.6818181818181818,
+        "mrr": 0.5,
+        "latency_p50_ms": 15.192250022664666,
+        "latency_p95_ms": 17.4118300084956
+      },
+      "single_doc_recall_at_6": 0.6470588235294118,
+      "multi_doc_recall_at_6": 0.6
+    },
+    {
+      "experiment_id": "B",
+      "name": "Keyword-Only (Postgres FTS)",
+      "mode": "keyword",
+      "chunk_size": 500,
+      "chunk_overlap": 80,
+      "overall_at_6": {
+        "k": 6,
+        "evaluated_count": 44,
+        "recall_at_k": 0.7613636363636364,
+        "precision_at_k": 0.18560606060606058,
+        "hit_rate_at_k": 0.8181818181818182,
+        "mrr": 0.5098484848484849,
+        "latency_p50_ms": 8.721599937416613,
+        "latency_p95_ms": 16.209004970733076
+      },
+      "overall_at_3": {
+        "k": 3,
+        "evaluated_count": 44,
+        "recall_at_k": 0.5909090909090909,
+        "precision_at_k": 0.25,
+        "hit_rate_at_k": 0.6136363636363636,
+        "mrr": 0.4659090909090909,
+        "latency_p50_ms": 8.721599937416613,
+        "latency_p95_ms": 16.209004970733076
+      },
+      "single_doc_recall_at_6": 0.7941176470588235,
+      "multi_doc_recall_at_6": 0.65
+    },
+    {
+      "experiment_id": "C",
+      "name": "Hybrid RRF (Vector + FTS)",
+      "mode": "hybrid",
+      "chunk_size": 500,
+      "chunk_overlap": 80,
+      "overall_at_6": {
+        "k": 6,
+        "evaluated_count": 44,
+        "recall_at_k": 0.7045454545454546,
+        "precision_at_k": 0.178030303030303,
+        "hit_rate_at_k": 0.7272727272727273,
+        "mrr": 0.6079545454545454,
+        "latency_p50_ms": 29.50770000461489,
+        "latency_p95_ms": 36.600485048256814
+      },
+      "overall_at_3": {
+        "k": 3,
+        "evaluated_count": 44,
+        "recall_at_k": 0.6477272727272727,
+        "precision_at_k": 0.29545454545454547,
+        "hit_rate_at_k": 0.7045454545454546,
+        "mrr": 0.6022727272727273,
+        "latency_p50_ms": 29.50770000461489,
+        "latency_p95_ms": 36.600485048256814
+      },
+      "single_doc_recall_at_6": 0.7352941176470589,
+      "multi_doc_recall_at_6": 0.6
+    },
+    {
+      "experiment_id": "E",
+      "name": "Hybrid RRF (Smaller Chunks)",
+      "mode": "hybrid",
+      "chunk_size": 250,
+      "chunk_overlap": 40,
+      "overall_at_6": {
+        "k": 6,
+        "evaluated_count": 44,
+        "recall_at_k": 0.8295454545454546,
+        "precision_at_k": 0.2840909090909091,
+        "hit_rate_at_k": 0.8863636363636364,
+        "mrr": 0.7090909090909091,
+        "latency_p50_ms": 30.461950111202896,
+        "latency_p95_ms": 44.121549988631166
+      },
+      "overall_at_3": {
+        "k": 3,
+        "evaluated_count": 44,
+        "recall_at_k": 0.7159090909090909,
+        "precision_at_k": 0.36363636363636365,
+        "hit_rate_at_k": 0.7954545454545454,
+        "mrr": 0.6893939393939393,
+        "latency_p50_ms": 30.461950111202896,
+        "latency_p95_ms": 44.121549988631166
+      },
+      "single_doc_recall_at_6": 0.8823529411764706,
+      "multi_doc_recall_at_6": 0.65
+    }
+  ],
+  "generation_summary": null
+}

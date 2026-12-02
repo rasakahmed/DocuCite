@@ -110,19 +110,23 @@
   - Deterministic 4-check `CitationVerifier` (`chunk_id` in retrieved set, `document_id` match, `page_number` match, normalized substring quote mapped to exact `[char_start:char_end]` slice) + marker renumbering
   - Multi-layer evidence-sufficiency refusal returning exact `"I couldn't find this information in your documents."` with `0` citations
   - Conversations CRUD (`POST`, `GET`, `PATCH`, `DELETE`), JSON Q&A (`POST /conversations/{id}/messages`), and verified SSE streaming (`POST /conversations/{id}/messages/stream`)
-- [x] **Phase 5 — Frontend Workspace (Dashboard, Documents, Collections, Chat, Citation Viewer)** *(Completed — awaiting user review & approval)*
+- [x] **Phase 5 — Frontend Workspace (Dashboard, Documents, Collections, Chat, Citation Viewer)** *(Completed & pushed to `rasakahmed/DocuCite`)*
   - Backend `GET /api/v1/dashboard/summary` endpoint + live integration tests (`test_dashboard.py`)
   - Same-origin Next.js `/api/v1/*` proxy + `HttpOnly` cookie session middleware + error boundaries + `sonner` toasts + accessible `@radix-ui/react-dialog` confirmation modals
   - Login & Register pages (`React Hook Form` + `Zod`), responsive `AppShell` sidebar, Dashboard, Documents (drag-and-drop multi-file upload, auto-polling status badges, reprocess, delete), and Collections workspace
   - Chat workspace with collection/single-document scope selector, retrieval mode switcher (`hybrid` / `vector` / `keyword`), SSE live streaming, clickable inline `[n]` citations, Citation Panel, and `react-pdf` / TXT `DocumentViewer` opening at the exact cited page
   - Vitest component, form-validation, viewer, and SSE parser tests (`10` tests across `3` suites)
-- [ ] **Phase 6 — Evaluation Harness, Dataset (50+ Q&A), Experiments & `RESULTS.md`** *(Pending approval)*
+- [x] **Phase 6 — Evaluation Harness, Dataset (50+ Q&A), Experiments & `RESULTS.md`** *(Completed — awaiting user review & approval)*
+  - Curated 4 open-access technical PDFs (`60` pages: DPR 2020, RAG 2020, RFC 8725, RFC 9068) and `54` manually page-verified Q&A pairs (`34` single-doc, `10` multi-doc synthesis, `10` unanswerable refusal probes) in `eval/datasets/`
+  - Implemented `app/ai/evaluation/{metrics.py,judge.py}` (`Recall@K`, `Precision@K`, `Hit Rate@K`, `MRR`, `p50`/`p95` latency, citation page correctness, refusal accuracy, and fixed-rubric `LLMJudge` `docucite-rubric-v1.0` with documented limitations) + unit tests (`test_evaluation_metrics.py`)
+  - Built one-command benchmark runner (`make eval` / `eval/benchmarks/run_eval.py`) and executed live `pgvector` + `all-MiniLM-L6-v2` experiments `(A)` Vector-only, `(B)` Keyword-only, `(C)` Hybrid RRF (`500/80`), and `(E)` Smaller-chunk Hybrid RRF (`250/40`), writing real measured results to `eval/RESULTS.md` and `eval/benchmarks/latest_run.json`
 - [ ] **Phase 7 — Hardening, Security Tests, Playwright E2E, Deployment & README Polish** *(Pending)*
 - [ ] **Phase 8 — Stretch Features** *(Strictly gated on MVP sign-off)*
 
 ---
 
-## 7. Known Limitations (Current State after Phase 5)
+## 7. Known Limitations (Current State after Phase 6)
 
-- Full-stack MVP application (Auth, Dashboard, Documents, Collections, Hybrid RAG Chat, Citation Panel, and PDF/TXT Page Viewer) is complete; the `/eval` dataset (50+ Q&A pairs across 3–5 public PDFs), benchmark runner (`make eval`), and `RESULTS.md` are scheduled for Phase 6, and rate limiting, Playwright E2E, deployment, and README polish for Phase 7.
-- Native `make` is not pre-installed on this Windows host; `Makefile` works in WSL/Git Bash/Linux/macOS/CI, and native PowerShell commands are documented alongside `make` targets in `README.md`.
+- Retrieval & chunk-size experiments (`A`, `B`, `C`, `E`) are executed live against PostgreSQL 16 + `pgvector` and CPU `all-MiniLM-L6-v2`; live LLM answer-generation and `LLMJudge` scoring in `eval/RESULTS.md` are automatically skipped when `LLM_API_KEY` is unset in `.env` (zero fabricated or estimated numbers). Configuring a free-tier `LLM_API_KEY` (`gemini` or `groq`) and re-running `make eval` populates Section 3 of `eval/RESULTS.md`.
+- Rate limiting, security load tests, the Playwright end-to-end flow, full Docker Compose production smoke test, and final `README.md` polish with diagrams and evaluation tables are scheduled for Phase 7.
+- Native `make` is not pre-installed on this Windows host; `Makefile` works in WSL/Git Bash/Linux/macOS/CI, and native PowerShell commands are documented alongside `make` targets in `README.md` and `eval/README.md`.

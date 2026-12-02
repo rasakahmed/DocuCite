@@ -50,11 +50,11 @@ jobs:
 
       - name: Lint with Ruff
         working-directory: backend
-        run: ruff check .
+        run: ruff check . ../eval/benchmarks/run_eval.py
 
       - name: Type-check with Mypy
         working-directory: backend
-        run: mypy app tests
+        run: mypy app tests ../eval/benchmarks/run_eval.py
 
       - name: Verify Alembic upgrade, zero drift, and downgrade
         working-directory: backend
