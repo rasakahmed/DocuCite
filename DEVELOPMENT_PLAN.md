@@ -1,0 +1,110 @@
+# DocuCite — Master Development Plan
+
+> **Goal:** Build **DocuCite**, a production-grade AI document research application (RAG) where users upload PDF/TXT documents, organize them into collections, and ask questions answered strictly from their documents with verified, page-accurate citations—or an explicit refusal when evidence is insufficient.
+
+---
+
+## 1. Environment & Repository Discovery (Phase 1 Audit)
+
+| Item | Observed State | Decision / Impact |
+| :--- | :--- | :--- |
+| Workspace | Empty directory (`c:\Users\rasak\Desktop\DocuCite`), uninitialized | Initialized fresh `git` repo on `main` (`rasakahmed/DocuCite`). |
+| OS & Shell | Windows + PowerShell (`pwsh`) | Provide both `Makefile` targets and equivalent PowerShell commands in docs; ensure path handling uses `pathlib.Path` (no OS-specific string concatenation). |
+| Python | Python 3.12 (`C:\Python312\python.exe`) + `uv 0.9.18` installed | Pin `requires-python = ">=3.12"` in `backend/pyproject.toml`; use `uv` with Python 3.12 locally and standard `pyproject.toml` in Docker/CI. |
+| Node.js | Node `v22.14.0`, `npm 10.9.2`, `pnpm 12.23.0` | Use Next.js (App Router) + TypeScript 5 + Vitest. |
+| Docker | Docker `28.5.2` + Compose `v2.40.3` installed | Use `pgvector/pgvector:pg16` for PostgreSQL + `vector` extension. |
+| Port Check | Native `postgresql-x64-18` service listening on host `localhost:5432` | Default host mapping to `POSTGRES_PORT=5433` (`5433:5432`) so Docker Postgres never collides with host Postgres 18. Inside Compose network, `backend` connects to `db:5432`. |
+| `make` | Not installed natively on Windows host | Keep `Makefile` for Linux/macOS/WSL/CI (`make eval`, `make test`, etc.) and document one-liner `docker compose` / `uv` / `npm` equivalents for native Windows PowerShell. |
+
+---
+
+## 2. Explicit Assumptions & Key Technical Decisions
+
+1. **Modular Monolith over Microservices:** Single FastAPI codebase (`routers -> services -> repositories -> models/schemas`) with strict `app/ai/` and `app/document_processing/` module boundaries. Easier to test transactionally, deploy cheaply, and reason about in interviews.
+2. **HNSW Index over IVFFlat on `document_chunks.embedding`:** IVFFlat requires training `lists` centroids on populated tables; building IVFFlat in an initial Alembic migration on an empty table degrades recall. HNSW (`vector_cosine_ops`, `m=16`, `ef_construction=64`) supports incremental inserts from zero rows with high recall.
+3. **Generated `STORED` `tsvector` Column with GIN Index:** `content_tsv` is defined in Postgres as `GENERATED ALWAYS AS (to_tsvector('english', coalesce(content, ''))) STORED` with a `GIN` index—eliminating custom triggers and preventing drift between chunk text and keyword search index.
+4. **384-Dimensional Default Embeddings:** Default model is `sentence-transformers/all-MiniLM-L6-v2` (`384` dims, ~80 MB, fast on CPU, zero external API cost). `documents` tracks `sha256_hash` + `embedding_model` + `chunk_size` + `chunk_overlap` so unchanged documents skip re-embedding.
+5. **Conversation Scope XOR Constraint:** A conversation belongs to **either** one `collection_id` **or** one `document_id`—enforced at the database level via `ck_conversations_scope_xor`.
+6. **Zero-Trust Citation Verification:** LLM output is untrusted. Citations are resolved against the exact `retrieved_chunk_ids` from that turn; document name and page number come exclusively from PostgreSQL records, and the supporting quote must match the stored chunk text.
+7. **Hardware Requirements:**
+   - **Minimum (CPU-only):** 2 vCPU, 4 GB RAM, ~2.5 GB disk (Docker images + CPU PyTorch + MiniLM ~80 MB weights). No GPU required.
+   - **Recommended local dev:** 4 cores, 8 GB RAM.
+
+---
+
+## 3. MVP vs. Stretch Scope Split
+
+### MVP (Must Complete & Deploy First)
+- **Auth & Authorization:** Register, login, logout, Argon2 password hashing, JWT auth, strict per-user row ownership on all queries (tested for cross-user isolation).
+- **Documents & Private Storage:** PDF/TXT multi-file drag-and-drop upload, magic-byte/content validation + size limits, path-traversal-safe private storage, status lifecycle (`queued` -> `processing` -> `ready` / `failed`), delete, reprocess failed docs.
+- **Background Ingestion:** `FastAPI BackgroundTasks` pipeline: validate -> store -> PyMuPDF/TXT per-page extraction -> clean -> page-preserving token chunking (~500 tokens, ~80 overlap, char offsets) -> batched Sentence Transformer embeddings -> pgvector insert -> deduplicated skip when hash + model match.
+- **Collections:** Create, rename, delete, attach/detach documents (`many-to-many`).
+- **Retrieval:** Vector-only (pgvector cosine), Keyword-only (Postgres FTS `websearch_to_tsquery` + `ts_rank_cd`), and Hybrid merged via Reciprocal Rank Fusion (`RRF`).
+- **Grounded Chat & Citations:** Collection or single-document scope, standalone follow-up query rewriting, SSE streaming, deterministic citation verification (`document_id`, `chunk_id`, `page_number`, verified substring quote), evidence-sufficiency refusal (`"I couldn't find this information in your documents."`), prompt-injection defense.
+- **Frontend Workspace:** Clean minimal SaaS UI (Next.js App Router, Tailwind, shadcn/ui, TanStack Query, RHF + Zod), Dashboard, Documents, Collections, Chat + Citation Panel + PDF/TXT viewer opening at exact cited page.
+- **Evaluation Harness (`/eval`):** 3–5 public PDFs, 50+ manually curated Q&A pairs (answerable, unanswerable, multi-doc), retrieval + answer + latency (p50/p95) benchmarks across Experiments A/B/C/E via `make eval` -> `/eval/RESULTS.md`.
+- **Infra, Testing & CI:** Docker Compose one-command startup, Alembic migrations, `pytest`, `Vitest`, 1 core `Playwright` E2E flow, GitHub Actions CI.
+
+### Stretch (Strictly Deferred Until User Approves MVP Completion)
+1. Cross-encoder reranking (toggleable, unlocks Experiment D)
+2. Bounding-box PDF passage highlighting
+3. Saved answers / research notes (`research_notes`, `saved_passages` tables)
+4. Dedicated advanced search page
+5. Multi-document side-by-side comparison with citations
+6. `.docx` support
+7. Dark/light theme polish
+8. Expanded Playwright E2E suite
+
+---
+
+## 4. Key Risks & Mitigations
+
+| Risk | Impact | Mitigation |
+| :--- | :--- | :--- |
+| **Hallucinated citations / wrong page numbers** | Breaks core product promise | Pass integer source indices `[S1]..[Sn]` mapped to retrieved `chunk_id`s; overwrite metadata from DB; verify exact/normalized quote substring in chunk; drop/flag invalid citations. |
+| **Chunking loses page boundaries** | Wrong page opened when clicking citation | Extract per-page text arrays first; chunk within page boundaries (or record exact primary `page_number` + `page_end` and per-page char offsets) so page provenance is never lost. |
+| **Hosted free-tier LLM rate limits (429s)** | Demo / eval flakiness | Provider abstraction (`gemini`, `groq`, `openai_compatible`, `ollama`) configured via env vars + bounded exponential backoff and structured rate-limit error messages. |
+| **Prompt injection inside uploaded PDFs** | System prompt override / data leak | Wrap retrieved chunks in explicit `<document_context>` data delimiters, enforce system rules after context, scope DB retrieval strictly to `current_user.id` before LLM ever sees chunks, add dedicated injection regression test. |
+| **CPU PyTorch image bloat in Docker** | Slow CI / multi-GB container | Install CPU-only PyTorch wheel index (`https://download.pytorch.org/whl/cpu`) in Phase 2 instead of default CUDA wheels (saves ~2 GB). |
+| **BackgroundTasks state on crash** | Stuck `processing` jobs if container restarts mid-job | Persist `processing_jobs` timestamps/stages + allow user "Reprocess" action and startup stale-job recovery check. |
+
+---
+
+## 5. Planned Dependencies by Phase
+
+- **Phase 1 (Installed Now):**
+  - *Backend:* `fastapi`, `uvicorn[standard]`, `pydantic`, `pydantic-settings`, `sqlalchemy[asyncio]`, `asyncpg`, `alembic`, `pgvector`; *Dev:* `pytest`, `pytest-asyncio`, `httpx`, `ruff`, `mypy`.
+  - *Frontend:* `next`, `react`, `react-dom`, `@tanstack/react-query`, `react-hook-form`, `zod`, `@hookform/resolvers`, `lucide-react`, `clsx`, `tailwind-merge`, `class-variance-authority`; *Dev:* `typescript`, `tailwindcss`, `@tailwindcss/postcss`, `vitest`, `@vitejs/plugin-react`, `@testing-library/react`, `@testing-library/jest-dom`, `jsdom`, `eslint`.
+- **Phase 2 (Planned):** `pwdlib[argon2]`, `pyjwt`, `python-multipart`, `pymupdf`, `tiktoken` (or HuggingFace fast tokenizer), `sentence-transformers` (with CPU `torch`).
+- **Phase 4 (Planned):** `httpx` streaming LLM provider adapters (zero SDK lock-in or lightweight official client).
+- **Phase 5 (Planned):** `react-pdf` (`pdfjs-dist`), Radix UI primitives (`dialog`, `dropdown-menu`, `tabs`, `toast`/`sonner`).
+- **Phase 7 (Planned):** `slowapi` (or Redis-free ASGI token-bucket rate limiter), `@playwright/test`.
+
+---
+
+## 6. Phase Execution Tracker
+
+- [x] **Phase 1 — Discovery & Foundation** *(Completed — awaiting user review & approval)*
+  - Repo & environment audit
+  - Architecture, ER diagram, RAG pipeline docs (`docs/*.md`, `DEVELOPMENT_PLAN.md`)
+  - Backend FastAPI modular monolith scaffold + config + structured logging + exception handlers
+  - SQLAlchemy 2.0 async models (all 9 MVP tables) + Alembic migration `0001_initial_mvp_schema` (verified via metadata invariants + Alembic PostgreSQL DDL compilation; live `pgvector:pg16` container run pending Docker Desktop engine start)
+  - Health endpoints (`/api/v1/health` liveness, `/api/v1/health/ready` DB + `vector` extension check)
+  - Frontend Next.js (App Router, TS, Tailwind, shadcn/ui primitives, TanStack Query, RHF+Zod, Vitest)
+  - `docker-compose.yml`, `Makefile`, `.env.example`, GitHub Actions CI (`.github/workflows/ci.yml`)
+- [ ] **Phase 2 — Auth, Document Upload, Collections & Background Ingestion** *(Pending approval)*
+- [ ] **Phase 3 — Hybrid Retrieval (Vector, Keyword FTS, RRF) & Unit Tests** *(Pending)*
+- [ ] **Phase 4 — Grounded Generation, Query Rewriting, Citation Verification, Refusal & Streaming** *(Pending)*
+- [ ] **Phase 5 — Frontend Workspace (Dashboard, Documents, Collections, Chat, Citation Viewer)** *(Pending)*
+- [ ] **Phase 6 — Evaluation Harness, Dataset (50+ Q&A), Experiments & `RESULTS.md`** *(Pending)*
+- [ ] **Phase 7 — Hardening, Security Tests, Playwright E2E, Deployment & README Polish** *(Pending)*
+- [ ] **Phase 8 — Stretch Features** *(Strictly gated on MVP sign-off)*
+
+---
+
+## 7. Known Limitations (Current State after Phase 1)
+
+- Only foundation, database schema/migrations, health endpoints, CI pipeline, and frontend app shell are implemented in Phase 1.
+- Auth, document upload/ingestion, retrieval, chat generation, PDF viewer, and evaluation scripts are scheduled for Phases 2–6.
+- Native `make` is not pre-installed on this Windows host; `Makefile` works in WSL/Git Bash/Linux/macOS/CI, and native PowerShell commands are documented alongside `make` targets in `README.md`.
+- Docker Desktop CLI (`28.5.2`) and Compose (`v2.40.3`) are installed and `docker compose config` validates cleanly, but the Docker Desktop daemon was not running during Phase 1; start Docker Desktop before running `docker compose up -d db` and live `alembic upgrade head` in Phase 2.
