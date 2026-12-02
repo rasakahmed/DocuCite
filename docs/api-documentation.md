@@ -21,7 +21,7 @@ Base prefix: `/api/v1`
 
 ---
 
-## 2. Implemented Endpoints (Phases 1–2)
+## 2. Implemented Endpoints (Phases 1–3)
 
 | Method | Path | Auth | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -44,12 +44,13 @@ Base prefix: `/api/v1`
 | `DELETE` | `/api/v1/collections/{collection_id}` | User | Delete collection without deleting underlying documents. |
 | `POST` | `/api/v1/collections/{collection_id}/documents` | User | Attach one or more owned documents to a collection. |
 | `DELETE` | `/api/v1/collections/{collection_id}/documents/{document_id}` | User | Detach a document from a collection. |
+| `POST` | `/api/v1/retrieval/search` | User | Search ready chunks in a collection or single document via `vector`, `keyword`, or `hybrid` RRF (`top_k`, `candidate_k`, `rrf_k`). |
 
 ---
 
-## 3. Planned MVP Endpoint Map (Phases 3–5)
+## 3. Planned MVP Endpoint Map (Phases 4–5)
 
-### Retrieval & Grounded Chat (`Phases 3–4`)
+### Grounded Chat & Citations (`Phase 4`)
 - `POST /api/v1/conversations` — Start conversation (scoped to `collection_id` or `document_id`)
 - `GET /api/v1/conversations` — List conversations
 - `GET /api/v1/conversations/{conversation_id}` — Conversation + ordered messages + verified citations

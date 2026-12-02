@@ -92,14 +92,18 @@
   - Health endpoints (`/api/v1/health` liveness, `/api/v1/health/ready` DB + `vector` extension check)
   - Frontend Next.js (App Router, TS, Tailwind, shadcn/ui primitives, TanStack Query, RHF+Zod, Vitest)
   - `docker-compose.yml`, `Makefile`, `.env.example`, GitHub Actions CI (`.github/workflows/ci.yml`)
-- [x] **Phase 2 — Auth, Document Upload, Collections & Background Ingestion** *(Completed — awaiting user review & approval)*
+- [x] **Phase 2 — Auth, Document Upload, Collections & Background Ingestion** *(Completed & pushed to `rasakahmed/DocuCite`)*
   - Argon2id password hashing (`pwdlib`), JWT auth (`pyjwt`), Bearer + `HttpOnly` cookie support, and server-side `token_version` logout revocation (`0002_add_user_token_version`)
   - Strict per-user authorization (`user_id` scoping) across documents, private files, collections, and conversations
   - Multi-file PDF/TXT upload with magic-byte (`%PDF-`) and UTF-8 validation, size limits, and path-traversal-safe private storage
   - Asynchronous `BackgroundTasks` ingestion worker: PyMuPDF/TXT per-page extraction (`asyncio.to_thread`), text cleaner, `PageAwareChunker` (~500 tokens, ~80 overlap, exact `(char_start, char_end)`), batched CPU `all-MiniLM-L6-v2` embeddings, and SHA-256 + model skip-reembedding deduplication
   - Failed document reprocessing (`/reprocess`) and full Collections CRUD + many-to-many document attachment/detachment
-- [ ] **Phase 3 — Hybrid Retrieval (Vector, Keyword FTS, RRF) & Unit Tests** *(Pending approval)*
-- [ ] **Phase 4 — Grounded Generation, Query Rewriting, Citation Verification, Refusal & Streaming** *(Pending)*
+- [x] **Phase 3 — Hybrid Retrieval (Vector, Keyword FTS, RRF) & Unit Tests** *(Completed — awaiting user review & approval)*
+  - Pure Reciprocal Rank Fusion combiner (`app/ai/rrf/fusion.py`) with configurable `rrf_k` (default `60`), per-arm rank/score provenance, and deterministic tie-breaking
+  - Tenant-isolated, `ready`-only `RetrievalRepository` (`pgvector` HNSW cosine scan + PostgreSQL GIN `ts_rank_cd` full-text search combining phrase/AND boost with disjunctive stem recall)
+  - Configurable `RetrievalEngine`, `RetrievalService`, and `POST /api/v1/retrieval/search` supporting `vector`, `keyword`, and `hybrid` modes (`top_k`, `candidate_k`, `rrf_k`, `min_vector_similarity`, `latency_ms`)
+  - Unit tests (`test_rrf.py`, `test_retrieval_engine.py`) and live `pgvector` + `all-MiniLM-L6-v2` complementarity & isolation tests (`test_retrieval_integration.py`)
+- [ ] **Phase 4 — Grounded Generation, Query Rewriting, Citation Verification, Refusal & Streaming** *(Pending approval)*
 - [ ] **Phase 5 — Frontend Workspace (Dashboard, Documents, Collections, Chat, Citation Viewer)** *(Pending)*
 - [ ] **Phase 6 — Evaluation Harness, Dataset (50+ Q&A), Experiments & `RESULTS.md`** *(Pending)*
 - [ ] **Phase 7 — Hardening, Security Tests, Playwright E2E, Deployment & README Polish** *(Pending)*
@@ -107,7 +111,7 @@
 
 ---
 
-## 7. Known Limitations (Current State after Phase 2)
+## 7. Known Limitations (Current State after Phase 3)
 
-- Backend auth, multi-file upload, private storage, background ingestion (`pgvector` + `tsvector`), and collections APIs are complete; retrieval (`vector` / `keyword` / `hybrid RRF`) is scheduled for Phase 3, grounded chat + citation verification for Phase 4, frontend UI pages + PDF viewer for Phase 5, and `/eval` benchmarks for Phase 6.
+- Backend auth, upload/ingestion, collections, and hybrid RRF retrieval (`vector` / `keyword` / `hybrid`) are complete; LLM query rewriting, grounded streaming generation, deterministic citation verification, and evidence-sufficiency refusal are scheduled for Phase 4, frontend workspace + PDF viewer for Phase 5, and `/eval` benchmarks for Phase 6.
 - Native `make` is not pre-installed on this Windows host; `Makefile` works in WSL/Git Bash/Linux/macOS/CI, and native PowerShell commands are documented alongside `make` targets in `README.md`.

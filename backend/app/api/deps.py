@@ -15,6 +15,7 @@ from app.models.user import User
 from app.services.auth_service import AuthService
 from app.services.collection_service import CollectionService
 from app.services.document_service import DocumentService
+from app.services.retrieval_service import RetrievalService
 from app.services.storage_service import StorageService
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -82,3 +83,12 @@ def get_collection_service(
 ) -> CollectionService:
     """Provide CollectionService wired with request DB session."""
     return CollectionService(session=session)
+
+
+def get_retrieval_service(
+    session: Annotated[AsyncSession, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    embedder: Annotated[EmbeddingProvider, Depends(get_embedding_provider)],
+) -> RetrievalService:
+    """Provide RetrievalService wired with DB session, settings, and embedding provider."""
+    return RetrievalService(session=session, settings=settings, embedder=embedder)
