@@ -43,4 +43,4 @@ test-frontend:
 test: test-backend test-frontend
 
 eval:
-	@echo "Evaluation benchmark runner is scheduled for Phase 6 (see eval/README.md)."
+	python eval/benchmarks/run_eval.py
