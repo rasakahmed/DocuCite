@@ -18,13 +18,18 @@ function renderWithQueryClient(ui: ReactNode) {
 }
 
 describe("parsePublicEnv", () => {
-  it("applies safe defaults when optional env vars are omitted", () => {
+  it("applies safe same-origin proxy defaults when optional env vars are omitted", () => {
     const parsed = parsePublicEnv({});
     expect(parsed.appName).toBe("DocuCite");
-    expect(parsed.apiBaseUrl).toBe("http://localhost:8000/api/v1");
+    expect(parsed.apiBaseUrl).toBe("/api/v1");
   });
 
-  it("rejects malformed API URLs via Zod validation", () => {
+  it("accepts full HTTPS API base URLs and rejects malformed strings", () => {
+    const valid = parsePublicEnv({
+      NEXT_PUBLIC_API_BASE_URL: "https://api.docucite.example.com/api/v1",
+    });
+    expect(valid.apiBaseUrl).toBe("https://api.docucite.example.com/api/v1");
+
     expect(() =>
       parsePublicEnv({
         NEXT_PUBLIC_API_BASE_URL: "not-a-valid-url",
