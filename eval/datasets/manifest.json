@@ -1,0 +1,40 @@
+{
+  "dataset_name": "DocuCite Benchmark v1",
+  "version": "1.0.0",
+  "total_questions": 54,
+  "breakdown": {
+    "single_doc_answerable": 34,
+    "multi_doc_answerable": 10,
+    "unanswerable_refusal": 10
+  },
+  "documents": [
+    {
+      "filename": "karpukhin_2020_dpr.pdf",
+      "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+      "authors": "Vladimir Karpukhin et al. (EMNLP 2020)",
+      "source_url": "https://arxiv.org/pdf/2004.04906.pdf",
+      "pages": 13
+    },
+    {
+      "filename": "lewis_2020_rag.pdf",
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "authors": "Patrick Lewis et al. (NeurIPS 2020)",
+      "source_url": "https://arxiv.org/pdf/2005.11401.pdf",
+      "pages": 19
+    },
+    {
+      "filename": "rfc8725_jwt_bcp.pdf",
+      "title": "RFC 8725: JSON Web Token Best Current Practices (BCP 225)",
+      "authors": "Y. Sheffer, D. Hardt, M. Jones (IETF, February 2020)",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc8725.pdf",
+      "pages": 13
+    },
+    {
+      "filename": "rfc9068_oauth_jwt.pdf",
+      "title": "RFC 9068: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens",
+      "authors": "V. Bertocci (IETF, October 2021)",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc9068.pdf",
+      "pages": 15
+    }
+  ]
+}
