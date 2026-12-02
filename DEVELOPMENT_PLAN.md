@@ -84,16 +84,21 @@
 
 ## 6. Phase Execution Tracker
 
-- [x] **Phase 1 — Discovery & Foundation** *(Completed — awaiting user review & approval)*
+- [x] **Phase 1 — Discovery & Foundation** *(Completed & pushed to `rasakahmed/DocuCite`)*
   - Repo & environment audit
   - Architecture, ER diagram, RAG pipeline docs (`docs/*.md`, `DEVELOPMENT_PLAN.md`)
   - Backend FastAPI modular monolith scaffold + config + structured logging + exception handlers
-  - SQLAlchemy 2.0 async models (all 9 MVP tables) + Alembic migration `0001_initial_mvp_schema` (verified via metadata invariants + Alembic PostgreSQL DDL compilation; live `pgvector:pg16` container run pending Docker Desktop engine start)
+  - SQLAlchemy 2.0 async models (all 9 MVP tables) + Alembic migration `0001_initial_mvp_schema` (verified live on `pgvector:pg16`)
   - Health endpoints (`/api/v1/health` liveness, `/api/v1/health/ready` DB + `vector` extension check)
   - Frontend Next.js (App Router, TS, Tailwind, shadcn/ui primitives, TanStack Query, RHF+Zod, Vitest)
   - `docker-compose.yml`, `Makefile`, `.env.example`, GitHub Actions CI (`.github/workflows/ci.yml`)
-- [ ] **Phase 2 — Auth, Document Upload, Collections & Background Ingestion** *(Pending approval)*
-- [ ] **Phase 3 — Hybrid Retrieval (Vector, Keyword FTS, RRF) & Unit Tests** *(Pending)*
+- [x] **Phase 2 — Auth, Document Upload, Collections & Background Ingestion** *(Completed — awaiting user review & approval)*
+  - Argon2id password hashing (`pwdlib`), JWT auth (`pyjwt`), Bearer + `HttpOnly` cookie support, and server-side `token_version` logout revocation (`0002_add_user_token_version`)
+  - Strict per-user authorization (`user_id` scoping) across documents, private files, collections, and conversations
+  - Multi-file PDF/TXT upload with magic-byte (`%PDF-`) and UTF-8 validation, size limits, and path-traversal-safe private storage
+  - Asynchronous `BackgroundTasks` ingestion worker: PyMuPDF/TXT per-page extraction (`asyncio.to_thread`), text cleaner, `PageAwareChunker` (~500 tokens, ~80 overlap, exact `(char_start, char_end)`), batched CPU `all-MiniLM-L6-v2` embeddings, and SHA-256 + model skip-reembedding deduplication
+  - Failed document reprocessing (`/reprocess`) and full Collections CRUD + many-to-many document attachment/detachment
+- [ ] **Phase 3 — Hybrid Retrieval (Vector, Keyword FTS, RRF) & Unit Tests** *(Pending approval)*
 - [ ] **Phase 4 — Grounded Generation, Query Rewriting, Citation Verification, Refusal & Streaming** *(Pending)*
 - [ ] **Phase 5 — Frontend Workspace (Dashboard, Documents, Collections, Chat, Citation Viewer)** *(Pending)*
 - [ ] **Phase 6 — Evaluation Harness, Dataset (50+ Q&A), Experiments & `RESULTS.md`** *(Pending)*
@@ -102,9 +107,7 @@
 
 ---
 
-## 7. Known Limitations (Current State after Phase 1)
+## 7. Known Limitations (Current State after Phase 2)
 
-- Only foundation, database schema/migrations, health endpoints, CI pipeline, and frontend app shell are implemented in Phase 1.
-- Auth, document upload/ingestion, retrieval, chat generation, PDF viewer, and evaluation scripts are scheduled for Phases 2–6.
+- Backend auth, multi-file upload, private storage, background ingestion (`pgvector` + `tsvector`), and collections APIs are complete; retrieval (`vector` / `keyword` / `hybrid RRF`) is scheduled for Phase 3, grounded chat + citation verification for Phase 4, frontend UI pages + PDF viewer for Phase 5, and `/eval` benchmarks for Phase 6.
 - Native `make` is not pre-installed on this Windows host; `Makefile` works in WSL/Git Bash/Linux/macOS/CI, and native PowerShell commands are documented alongside `make` targets in `README.md`.
-- Docker Desktop CLI (`28.5.2`) and Compose (`v2.40.3`) are installed and `docker compose config` validates cleanly, but the Docker Desktop daemon was not running during Phase 1; start Docker Desktop before running `docker compose up -d db` and live `alembic upgrade head` in Phase 2.
