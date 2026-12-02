@@ -103,6 +103,12 @@ class CollectionRepository:
             return None
         return (row[0], int(row[1]), int(row[2]))
 
+    async def count_for_user(self, user_id: uuid.UUID) -> int:
+        result = await self._session.execute(
+            select(func.count(Collection.id)).where(Collection.user_id == user_id)
+        )
+        return int(result.scalar_one())
+
     async def add_documents(
         self,
         collection_id: uuid.UUID,

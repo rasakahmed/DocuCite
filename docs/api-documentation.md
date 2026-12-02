@@ -21,7 +21,7 @@ Base prefix: `/api/v1`
 
 ---
 
-## 2. Implemented Endpoints (Phases 1–4)
+## 2. Implemented Endpoints (Phases 1–5 — Complete MVP API)
 
 | Method | Path | Auth | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -31,6 +31,7 @@ Base prefix: `/api/v1`
 | `POST` | `/api/v1/auth/login` | Public | Authenticate user and issue JWT + `HttpOnly` cookie. |
 | `POST` | `/api/v1/auth/logout` | User | Increment `users.token_version` (revoking active JWTs) and clear cookie. |
 | `GET` | `/api/v1/auth/me` | User | Return current authenticated user profile. |
+| `GET` | `/api/v1/dashboard/summary` | User | Workspace counts, recent documents, recent conversations, and active ingestion jobs. |
 | `POST` | `/api/v1/documents/upload` | User | Multi-file PDF/TXT upload (magic-byte + UTF-8 check) + enqueue `BackgroundTasks` ingestion. |
 | `GET` | `/api/v1/documents` | User | List user's documents (filterable by `status` and `collection_id`). |
 | `GET` | `/api/v1/documents/{document_id}` | User | Document details, chunk count, and latest processing job status. |
@@ -52,10 +53,3 @@ Base prefix: `/api/v1`
 | `DELETE` | `/api/v1/conversations/{conversation_id}` | User | Delete conversation and cascaded messages/citations. |
 | `POST` | `/api/v1/conversations/{conversation_id}/messages` | User | Ask grounded question; returns persisted answer + verified citations (or exact refusal). |
 | `POST` | `/api/v1/conversations/{conversation_id}/messages/stream` | User | Ask grounded question via Server-Sent Events (`status`, `metadata`, `delta`, `citations`, `done`). |
-
----
-
-## 3. Planned MVP Endpoint Map (`Phase 5`)
-
-### Dashboard (`Phase 5`)
-- `GET /api/v1/dashboard/summary` — Document/collection/conversation counts, recent uploads, recent chats, active ingestion jobs

@@ -122,6 +122,36 @@ class DocumentRepository:
         docs = list(docs_result.scalars().all())
         return await self._attach_stats(docs)
 
+    async def list_recent_user_documents(
+        self,
+        user_id: uuid.UUID,
+        *,
+        limit: int,
+        statuses: Sequence[str] | None = None,
+    ) -> list[tuple[Document, int, ProcessingJob | None]]:
+        """Return the most recently uploaded documents (optionally filtered by status)."""
+        stmt = select(Document).where(Document.user_id == user_id)
+        if statuses:
+            stmt = stmt.where(Document.status.in_(list(statuses)))
+        stmt = stmt.order_by(Document.created_at.desc()).limit(limit)
+        docs = list((await self._session.execute(stmt)).scalars().all())
+        return await self._attach_stats(docs)
+
+    async def count_user_documents_by_status(self, user_id: uuid.UUID) -> dict[str, int]:
+        """Return {status: count} for all documents owned by the user."""
+        result = await self._session.execute(
+            select(Document.status, func.count(Document.id))
+            .where(Document.user_id == user_id)
+            .group_by(Document.status)
+        )
+        return {str(status): int(count) for status, count in result.all()}
+
+    async def count_user_chunks(self, user_id: uuid.UUID) -> int:
+        result = await self._session.execute(
+            select(func.count(DocumentChunk.id)).where(DocumentChunk.user_id == user_id)
+        )
+        return int(result.scalar_one())
+
     async def get_user_document_with_stats(
         self,
         document_id: uuid.UUID,

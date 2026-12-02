@@ -157,7 +157,8 @@ async def stream_conversation_question(
         event_generator,
         media_type="text/event-stream",
         headers={
-            "Cache-Control": "no-cache",
+            # no-transform stops proxies / Next.js compression from buffering the stream
+            "Cache-Control": "no-cache, no-transform",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
         },
