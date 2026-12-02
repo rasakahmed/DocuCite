@@ -98,20 +98,26 @@
   - Multi-file PDF/TXT upload with magic-byte (`%PDF-`) and UTF-8 validation, size limits, and path-traversal-safe private storage
   - Asynchronous `BackgroundTasks` ingestion worker: PyMuPDF/TXT per-page extraction (`asyncio.to_thread`), text cleaner, `PageAwareChunker` (~500 tokens, ~80 overlap, exact `(char_start, char_end)`), batched CPU `all-MiniLM-L6-v2` embeddings, and SHA-256 + model skip-reembedding deduplication
   - Failed document reprocessing (`/reprocess`) and full Collections CRUD + many-to-many document attachment/detachment
-- [x] **Phase 3 — Hybrid Retrieval (Vector, Keyword FTS, RRF) & Unit Tests** *(Completed — awaiting user review & approval)*
+- [x] **Phase 3 — Hybrid Retrieval (Vector, Keyword FTS, RRF) & Unit Tests** *(Completed & pushed to `rasakahmed/DocuCite`)*
   - Pure Reciprocal Rank Fusion combiner (`app/ai/rrf/fusion.py`) with configurable `rrf_k` (default `60`), per-arm rank/score provenance, and deterministic tie-breaking
   - Tenant-isolated, `ready`-only `RetrievalRepository` (`pgvector` HNSW cosine scan + PostgreSQL GIN `ts_rank_cd` full-text search combining phrase/AND boost with disjunctive stem recall)
   - Configurable `RetrievalEngine`, `RetrievalService`, and `POST /api/v1/retrieval/search` supporting `vector`, `keyword`, and `hybrid` modes (`top_k`, `candidate_k`, `rrf_k`, `min_vector_similarity`, `latency_ms`)
   - Unit tests (`test_rrf.py`, `test_retrieval_engine.py`) and live `pgvector` + `all-MiniLM-L6-v2` complementarity & isolation tests (`test_retrieval_integration.py`)
-- [ ] **Phase 4 — Grounded Generation, Query Rewriting, Citation Verification, Refusal & Streaming** *(Pending approval)*
-- [ ] **Phase 5 — Frontend Workspace (Dashboard, Documents, Collections, Chat, Citation Viewer)** *(Pending)*
+- [x] **Phase 4 — Grounded Generation, Query Rewriting, Citation Verification, Refusal & Streaming** *(Completed — awaiting user review & approval)*
+  - Provider-agnostic async `httpx` LLM client (`gemini` free-tier default, `groq`, `openai_compatible`, `ollama`) with exponential backoff and structured Pydantic JSON validation
+  - Standalone follow-up `QueryRewriter` (skips LLM call on Turn 1; resolves multi-turn pronouns without contaminating retrieval)
+  - Prompt-injection-hardened `<document_context>` XML-escaped prompt templates with post-context security reminder
+  - Deterministic 4-check `CitationVerifier` (`chunk_id` in retrieved set, `document_id` match, `page_number` match, normalized substring quote mapped to exact `[char_start:char_end]` slice) + marker renumbering
+  - Multi-layer evidence-sufficiency refusal returning exact `"I couldn't find this information in your documents."` with `0` citations
+  - Conversations CRUD (`POST`, `GET`, `PATCH`, `DELETE`), JSON Q&A (`POST /conversations/{id}/messages`), and verified SSE streaming (`POST /conversations/{id}/messages/stream`)
+- [ ] **Phase 5 — Frontend Workspace (Dashboard, Documents, Collections, Chat, Citation Viewer)** *(Pending approval)*
 - [ ] **Phase 6 — Evaluation Harness, Dataset (50+ Q&A), Experiments & `RESULTS.md`** *(Pending)*
 - [ ] **Phase 7 — Hardening, Security Tests, Playwright E2E, Deployment & README Polish** *(Pending)*
 - [ ] **Phase 8 — Stretch Features** *(Strictly gated on MVP sign-off)*
 
 ---
 
-## 7. Known Limitations (Current State after Phase 3)
+## 7. Known Limitations (Current State after Phase 4)
 
-- Backend auth, upload/ingestion, collections, and hybrid RRF retrieval (`vector` / `keyword` / `hybrid`) are complete; LLM query rewriting, grounded streaming generation, deterministic citation verification, and evidence-sufficiency refusal are scheduled for Phase 4, frontend workspace + PDF viewer for Phase 5, and `/eval` benchmarks for Phase 6.
+- Complete MVP backend RAG stack (auth, private upload/ingestion, collections, hybrid RRF retrieval, query rewriting, grounded generation, 4-check citation verification, refusal, and SSE streaming) is implemented and tested; Next.js frontend pages (Dashboard, Documents, Collections, Chat + Citation Panel + PDF/TXT page viewer) are scheduled for Phase 5, `/eval` dataset & benchmarks for Phase 6, and rate limits / Playwright E2E / deployment polish for Phase 7.
 - Native `make` is not pre-installed on this Windows host; `Makefile` works in WSL/Git Bash/Linux/macOS/CI, and native PowerShell commands are documented alongside `make` targets in `README.md`.

@@ -7,12 +7,14 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.ai.embeddings.embedder import EmbeddingProvider, build_default_embedder
+from app.ai.generation.llm_client import LLMProvider, build_llm_provider
 from app.core.config import Settings, get_settings
 from app.core.database import AsyncSessionLocal, get_db
 from app.core.exceptions import UnauthorizedError
 from app.core.security import AUTH_COOKIE_NAME
 from app.models.user import User
 from app.services.auth_service import AuthService
+from app.services.chat_service import ChatService
 from app.services.collection_service import CollectionService
 from app.services.document_service import DocumentService
 from app.services.retrieval_service import RetrievalService
@@ -38,6 +40,13 @@ def get_embedding_provider(
 ) -> EmbeddingProvider:
     """Provide configured CPU Sentence Transformers embedding provider."""
     return build_default_embedder(settings)
+
+
+def get_llm_provider(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> LLMProvider:
+    """Provide configured hosted/local LLM generation provider."""
+    return build_llm_provider(settings)
 
 
 def get_auth_service(
@@ -92,3 +101,18 @@ def get_retrieval_service(
 ) -> RetrievalService:
     """Provide RetrievalService wired with DB session, settings, and embedding provider."""
     return RetrievalService(session=session, settings=settings, embedder=embedder)
+
+
+def get_chat_service(
+    session: Annotated[AsyncSession, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    embedder: Annotated[EmbeddingProvider, Depends(get_embedding_provider)],
+    llm: Annotated[LLMProvider, Depends(get_llm_provider)],
+) -> ChatService:
+    """Provide ChatService wired with DB session, settings, embedder, and LLM provider."""
+    return ChatService(
+        session=session,
+        settings=settings,
+        embedder=embedder,
+        llm=llm,
+    )

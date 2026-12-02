@@ -21,7 +21,7 @@ Base prefix: `/api/v1`
 
 ---
 
-## 2. Implemented Endpoints (Phases 1–3)
+## 2. Implemented Endpoints (Phases 1–4)
 
 | Method | Path | Auth | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -45,18 +45,17 @@ Base prefix: `/api/v1`
 | `POST` | `/api/v1/collections/{collection_id}/documents` | User | Attach one or more owned documents to a collection. |
 | `DELETE` | `/api/v1/collections/{collection_id}/documents/{document_id}` | User | Detach a document from a collection. |
 | `POST` | `/api/v1/retrieval/search` | User | Search ready chunks in a collection or single document via `vector`, `keyword`, or `hybrid` RRF (`top_k`, `candidate_k`, `rrf_k`). |
+| `POST` | `/api/v1/conversations` | User | Start conversation scoped to `collection_id` or `document_id`. |
+| `GET` | `/api/v1/conversations` | User | List user conversations with message counts. |
+| `GET` | `/api/v1/conversations/{conversation_id}` | User | Full conversation history with ordered messages and verified citations. |
+| `PATCH` | `/api/v1/conversations/{conversation_id}` | User | Rename conversation. |
+| `DELETE` | `/api/v1/conversations/{conversation_id}` | User | Delete conversation and cascaded messages/citations. |
+| `POST` | `/api/v1/conversations/{conversation_id}/messages` | User | Ask grounded question; returns persisted answer + verified citations (or exact refusal). |
+| `POST` | `/api/v1/conversations/{conversation_id}/messages/stream` | User | Ask grounded question via Server-Sent Events (`status`, `metadata`, `delta`, `citations`, `done`). |
 
 ---
 
-## 3. Planned MVP Endpoint Map (Phases 4–5)
-
-### Grounded Chat & Citations (`Phase 4`)
-- `POST /api/v1/conversations` — Start conversation (scoped to `collection_id` or `document_id`)
-- `GET /api/v1/conversations` — List conversations
-- `GET /api/v1/conversations/{conversation_id}` — Conversation + ordered messages + verified citations
-- `PATCH /api/v1/conversations/{conversation_id}` — Rename conversation
-- `DELETE /api/v1/conversations/{conversation_id}` — Delete conversation
-- `POST /api/v1/conversations/{conversation_id}/messages` — Ask question (SSE streaming + verified citations / refusal)
+## 3. Planned MVP Endpoint Map (`Phase 5`)
 
 ### Dashboard (`Phase 5`)
 - `GET /api/v1/dashboard/summary` — Document/collection/conversation counts, recent uploads, recent chats, active ingestion jobs
