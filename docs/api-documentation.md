@@ -21,39 +21,33 @@ Base prefix: `/api/v1`
 
 ---
 
-## 2. Implemented Endpoints (Phase 1)
+## 2. Implemented Endpoints (Phases 1–2)
 
 | Method | Path | Auth | Purpose |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/v1/health` | Public | Fast liveness check returning service name, environment, and version. |
 | `GET` | `/api/v1/health/ready` | Public | Readiness check verifying live PostgreSQL connectivity and `pgvector` extension installation (`503` if degraded). |
+| `POST` | `/api/v1/auth/register` | Public | Register user account (Argon2id hash) and issue JWT + `HttpOnly` cookie. |
+| `POST` | `/api/v1/auth/login` | Public | Authenticate user and issue JWT + `HttpOnly` cookie. |
+| `POST` | `/api/v1/auth/logout` | User | Increment `users.token_version` (revoking active JWTs) and clear cookie. |
+| `GET` | `/api/v1/auth/me` | User | Return current authenticated user profile. |
+| `POST` | `/api/v1/documents/upload` | User | Multi-file PDF/TXT upload (magic-byte + UTF-8 check) + enqueue `BackgroundTasks` ingestion. |
+| `GET` | `/api/v1/documents` | User | List user's documents (filterable by `status` and `collection_id`). |
+| `GET` | `/api/v1/documents/{document_id}` | User | Document details, chunk count, and latest processing job status. |
+| `GET` | `/api/v1/documents/{document_id}/file` | User | Stream private stored PDF/TXT file (`X-Content-Type-Options: nosniff`). |
+| `POST` | `/api/v1/documents/{document_id}/reprocess` | User | Re-run background ingestion on a `failed` document. |
+| `DELETE` | `/api/v1/documents/{document_id}` | User | Delete document, cascaded `pgvector` chunks, and private stored file. |
+| `POST` | `/api/v1/collections` | User | Create collection (`409` on duplicate name per user). |
+| `GET` | `/api/v1/collections` | User | List collections with `document_count` and `ready_document_count`. |
+| `GET` | `/api/v1/collections/{collection_id}` | User | Collection details + member documents. |
+| `PATCH` | `/api/v1/collections/{collection_id}` | User | Rename or update description of a collection. |
+| `DELETE` | `/api/v1/collections/{collection_id}` | User | Delete collection without deleting underlying documents. |
+| `POST` | `/api/v1/collections/{collection_id}/documents` | User | Attach one or more owned documents to a collection. |
+| `DELETE` | `/api/v1/collections/{collection_id}/documents/{document_id}` | User | Detach a document from a collection. |
 
 ---
 
-## 3. Planned MVP Endpoint Map (Phases 2–5)
-
-### Authentication (`Phase 2`)
-- `POST /api/v1/auth/register` — Create user account
-- `POST /api/v1/auth/login` — Authenticate and issue token
-- `POST /api/v1/auth/logout` — Revoke/clear session
-- `GET /api/v1/auth/me` — Current authenticated user profile
-
-### Documents (`Phase 2`)
-- `POST /api/v1/documents/upload` — Multi-file PDF/TXT upload + enqueue background ingestion
-- `GET /api/v1/documents` — Paginated user documents with processing status
-- `GET /api/v1/documents/{document_id}` — Document metadata + latest job status
-- `GET /api/v1/documents/{document_id}/file` — Authenticated private file stream for PDF/TXT viewer
-- `POST /api/v1/documents/{document_id}/reprocess` — Re-run ingestion on a failed document
-- `DELETE /api/v1/documents/{document_id}` — Delete document, private file, and cascaded vectors
-
-### Collections (`Phase 2`)
-- `POST /api/v1/collections` — Create collection
-- `GET /api/v1/collections` — List user collections with document counts
-- `GET /api/v1/collections/{collection_id}` — Collection details + member documents
-- `PATCH /api/v1/collections/{collection_id}` — Rename / update description
-- `DELETE /api/v1/collections/{collection_id}` — Delete collection
-- `POST /api/v1/collections/{collection_id}/documents` — Add documents to collection
-- `DELETE /api/v1/collections/{collection_id}/documents/{document_id}` — Remove document from collection
+## 3. Planned MVP Endpoint Map (Phases 3–5)
 
 ### Retrieval & Grounded Chat (`Phases 3–4`)
 - `POST /api/v1/conversations` — Start conversation (scoped to `collection_id` or `document_id`)
