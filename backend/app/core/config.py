@@ -68,8 +68,16 @@ class Settings(BaseSettings):
     retrieval_candidate_k: int = Field(default=20, ge=1, le=200)
     rrf_k: int = Field(default=60, ge=1, le=500)
 
+    # Rate Limiting (in-memory sliding window; no Redis required for MVP)
+    rate_limit_enabled: bool = True
+    rate_limit_auth_per_minute: int = Field(default=20, ge=1, le=1000)
+    rate_limit_upload_per_minute: int = Field(default=30, ge=1, le=1000)
+    rate_limit_chat_per_minute: int = Field(default=30, ge=1, le=1000)
+
     # LLM Generation Provider Abstraction
-    llm_provider: Literal["gemini", "groq", "openai_compatible", "ollama"] = "gemini"
+    llm_provider: Literal["gemini", "groq", "openai_compatible", "ollama", "extractive"] = (
+        "gemini"
+    )
     llm_model: str = "gemini-2.5-flash"
     llm_api_key: str = ""
     llm_base_url: str = ""

@@ -100,3 +100,39 @@ jobs:
       - name: Verify production Next.js build
         working-directory: frontend
         run: npm run build
+
+  e2e:
+    name: Playwright End-to-End (Docker Compose Full Stack)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Playwright & Chromium
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Boot full Docker Compose stack in extractive E2E mode
+        env:
+          LLM_PROVIDER: extractive
+          JWT_SECRET_KEY: ci-e2e-secret-key-at-least-32-characters-long
+        run: |
+          docker compose up --build -d --wait
+
+      - name: Run Playwright E2E RAG journey
+        working-directory: frontend
+        run: npm run test:e2e
+
+      - name: Tear down Docker Compose stack
+        if: always()
+        run: docker compose down -v

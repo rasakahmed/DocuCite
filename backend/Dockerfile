@@ -11,12 +11,14 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml ./
+RUN mkdir -p app && printf '__version__ = "0.1.0"\n' > app/__init__.py \
+    && pip install --upgrade pip \
+    && pip install --extra-index-url https://download.pytorch.org/whl/cpu .
+
 COPY app ./app
 COPY migrations ./migrations
 COPY alembic.ini ./
-
-RUN pip install --upgrade pip \
-    && pip install --extra-index-url https://download.pytorch.org/whl/cpu .
+RUN pip install --no-deps .
 
 # Create non-root runtime user and private upload directory
 RUN useradd --create-home --shell /bin/bash appuser \
