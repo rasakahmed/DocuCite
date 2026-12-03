@@ -69,9 +69,29 @@ class ServiceUnavailableError(AppError):
         )
 
 
-def _error_response(status_code: int, code: str, message: str, details: Any = None) -> JSONResponse:
+class RateLimitExceededError(AppError):
+    """Raised when a client exceeds the configured sliding-window request rate."""
+
+    def __init__(self, message: str, *, retry_after_seconds: int = 60) -> None:
+        super().__init__(
+            message,
+            code="RATE_LIMIT_EXCEEDED",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            details={"retry_after_seconds": retry_after_seconds},
+        )
+        self.retry_after_seconds = retry_after_seconds
+
+
+def _error_response(
+    status_code: int,
+    code: str,
+    message: str,
+    details: Any = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
+        headers=headers,
         content={
             "error": {
                 "code": code,
@@ -87,7 +107,16 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(AppError)
     async def handle_app_error(_request: Request, exc: AppError) -> JSONResponse:
-        return _error_response(exc.status_code, exc.code, exc.message, exc.details)
+        extra_headers: dict[str, str] | None = None
+        if isinstance(exc, RateLimitExceededError):
+            extra_headers = {"Retry-After": str(exc.retry_after_seconds)}
+        return _error_response(
+            exc.status_code,
+            exc.code,
+            exc.message,
+            exc.details,
+            headers=extra_headers,
+        )
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_exception(_request: Request, exc: StarletteHTTPException) -> JSONResponse:

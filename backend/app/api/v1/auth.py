@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Response, status
 
 from app.api.deps import CurrentUser, get_auth_service
 from app.core.config import Settings, get_settings
+from app.core.rate_limit import enforce_auth_rate_limit
 from app.core.security import AUTH_COOKIE_NAME
 from app.schemas.auth import (
     AuthTokenResponse,
@@ -35,6 +36,7 @@ def _set_auth_cookie(response: Response, token: str, max_age: int, settings: Set
     "/register",
     response_model=AuthTokenResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(enforce_auth_rate_limit)],
     summary="Register a new user account",
 )
 async def register_user(
@@ -51,6 +53,7 @@ async def register_user(
 @router.post(
     "/login",
     response_model=AuthTokenResponse,
+    dependencies=[Depends(enforce_auth_rate_limit)],
     summary="Authenticate and issue an access token",
 )
 async def login_user(

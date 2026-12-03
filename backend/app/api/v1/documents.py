@@ -25,6 +25,7 @@ from app.api.deps import (
     get_session_factory,
 )
 from app.core.config import Settings, get_settings
+from app.core.rate_limit import enforce_upload_rate_limit
 from app.schemas.document import (
     DocumentListResponse,
     DocumentResponse,
@@ -40,6 +41,7 @@ router = APIRouter(prefix="/documents", tags=["documents"])
     "/upload",
     response_model=DocumentUploadResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(enforce_upload_rate_limit)],
     summary="Upload one or more PDF/TXT files and enqueue background ingestion",
 )
 async def upload_documents(
@@ -126,6 +128,7 @@ async def download_document_file(
     "/{document_id}/reprocess",
     response_model=DocumentResponse,
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(enforce_upload_rate_limit)],
     summary="Re-enqueue background ingestion for a failed document",
 )
 async def reprocess_document(

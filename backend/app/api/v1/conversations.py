@@ -17,6 +17,7 @@ from app.api.deps import (
     get_session_factory,
 )
 from app.core.config import Settings, get_settings
+from app.core.rate_limit import enforce_chat_rate_limit
 from app.schemas.conversation import (
     ChatTurnResponse,
     ConversationCreateRequest,
@@ -112,6 +113,7 @@ async def delete_conversation(
     "/{conversation_id}/messages",
     response_model=ChatTurnResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(enforce_chat_rate_limit)],
     summary="Ask a grounded question and return persisted answer + verified citations",
 )
 async def ask_conversation_question(
@@ -129,6 +131,7 @@ async def ask_conversation_question(
 
 @router.post(
     "/{conversation_id}/messages/stream",
+    dependencies=[Depends(enforce_chat_rate_limit)],
     summary="Ask a grounded question and stream verified SSE events",
 )
 async def stream_conversation_question(

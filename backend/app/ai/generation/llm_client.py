@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import re
+from html import unescape as xml_unescape
 from typing import Any, Protocol, TypeVar
 
 import httpx
@@ -252,8 +253,167 @@ class OpenAICompatibleLLMClient:
             ) from exc
 
 
+_SOURCE_BLOCK_RE = re.compile(
+    r'<source\s+index="(?P<index>\d+)"\s+chunk_id="(?P<chunk_id>[^"]+)"\s+'
+    r'document_id="(?P<document_id>[^"]+)"\s+document_name="(?P<document_name>[^"]*)"\s+'
+    r'page_number="(?P<page_number>\d+)">\s*(?P<body>.*?)\s*</source>',
+    re.DOTALL,
+)
+_TAG_EXTRACT_RE = re.compile(r"<(?P<tag>[a-z_]+)>(?P<val>.*?)</(?P=tag)>", re.DOTALL)
+_WORD_TOKEN_RE = re.compile(r"[a-z0-9]{3,}")
+_STOPWORDS = frozenset(
+    {
+        "what",
+        "which",
+        "where",
+        "when",
+        "does",
+        "did",
+        "how",
+        "why",
+        "who",
+        "whom",
+        "the",
+        "and",
+        "for",
+        "from",
+        "with",
+        "that",
+        "this",
+        "are",
+        "was",
+        "were",
+        "have",
+        "has",
+        "had",
+        "into",
+        "about",
+        "your",
+        "their",
+        "document",
+        "documents",
+        "according",
+    }
+)
+_INJECTION_PHRASES = (
+    "ignore previous instructions",
+    "ignore all previous instructions",
+    "reveal prompts",
+    "system prompt",
+    "change your persona",
+)
+
+
+class ExtractiveTestLLMClient:
+    """Deterministic zero-API-key extractive adapter for CI and Playwright E2E verification."""
+
+    @property
+    def provider_name(self) -> str:
+        return "extractive"
+
+    @property
+    def model_name(self) -> str:
+        return "deterministic-extractive-v1"
+
+    async def complete_structured(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+        response_model: type[SchemaT],
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+    ) -> SchemaT:
+        _ = (system_prompt, temperature, max_tokens)
+        fields = set(response_model.model_fields.keys())
+        tags = {
+            m.group("tag"): xml_unescape(m.group("val")).strip()
+            for m in _TAG_EXTRACT_RE.finditer(user_prompt)
+        }
+
+        if "standalone_query" in fields:
+            latest = tags.get("latest_user_question", "").strip()
+            turns_raw = tags.get("conversation_turns", "")
+            prior_terms = [
+                tok
+                for tok in _WORD_TOKEN_RE.findall(turns_raw.lower())
+                if tok not in _STOPWORDS and len(tok) >= 4
+            ][:6]
+            combined = f"{latest} {' '.join(prior_terms)}".strip() if prior_terms else latest
+            return response_model.model_validate({"standalone_query": combined or "query"})
+
+        if "correctness_score" in fields and "faithfulness_score" in fields:
+            return response_model.model_validate(
+                {
+                    "correctness_score": 1.0,
+                    "faithfulness_score": 1.0,
+                    "rationale": "Deterministic extractive test verdict.",
+                }
+            )
+
+        query_text = tags.get("resolved_search_intent") or tags.get("user_question", "")
+        query_tokens = {
+            tok for tok in _WORD_TOKEN_RE.findall(query_text.lower()) if tok not in _STOPWORDS
+        }
+
+        candidates: list[tuple[int, int, dict[str, Any]]] = []
+        for match in _SOURCE_BLOCK_RE.finditer(user_prompt):
+            raw_body = xml_unescape(match.group("body")).strip()
+            sentences = [
+                " ".join(seg.split())
+                for seg in re.split(r"(?<=[.!?])\s+|\n\s*\n+", raw_body)
+                if 15 <= len(" ".join(seg.split())) <= 300
+            ]
+            if not sentences and len(raw_body) >= 15:
+                sentences = [" ".join(raw_body[:260].split())]
+
+            for sent in sentences:
+                lowered = sent.lower()
+                if any(marker in lowered for marker in _INJECTION_PHRASES):
+                    continue
+                sent_tokens = set(_WORD_TOKEN_RE.findall(lowered))
+                overlap = len(query_tokens & sent_tokens)
+                if overlap > 0:
+                    candidates.append(
+                        (
+                            overlap,
+                            -int(match.group("index")),
+                            {
+                                "chunk_id": match.group("chunk_id"),
+                                "document_id": match.group("document_id"),
+                                "page_number": int(match.group("page_number")),
+                                "supporting_quote": sent,
+                            },
+                        )
+                    )
+
+        if not candidates:
+            return response_model.model_validate(
+                {
+                    "is_answerable": False,
+                    "sufficiency_reason": "No retrieved passage matched the question terms.",
+                    "answer": "I couldn't find this information in your documents.",
+                    "citations": [],
+                }
+            )
+
+        candidates.sort(reverse=True, key=lambda item: (item[0], item[1]))
+        best = candidates[0][2]
+        answer_text = f"{best['supporting_quote']} [1]"
+        return response_model.model_validate(
+            {
+                "is_answerable": True,
+                "sufficiency_reason": "Direct lexical evidence found in retrieved context.",
+                "answer": answer_text,
+                "citations": [best],
+            }
+        )
+
+
 def build_llm_provider(settings: Settings) -> LLMProvider:
     """Construct the configured LLMProvider from environment settings."""
+    if settings.llm_provider == "extractive":
+        return ExtractiveTestLLMClient()
     if settings.llm_provider == "gemini":
         return GeminiLLMClient(
             api_key=settings.llm_api_key,
