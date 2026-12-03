@@ -1,4 +1,4 @@
-.PHONY: help up down logs db-up migrate lint typecheck test test-backend test-frontend eval
+.PHONY: help up down logs db-up migrate lint typecheck test test-backend test-frontend test-e2e eval
 
 help:
 	@echo "DocuCite Make Targets:"
@@ -9,7 +9,8 @@ help:
 	@echo "  make lint           Run backend (ruff) and frontend (eslint) linters"
 	@echo "  make typecheck      Run backend (mypy) and frontend (tsc) type checks"
 	@echo "  make test           Run backend (pytest) and frontend (vitest) test suites"
-	@echo "  make eval           Run RAG evaluation benchmark suite -> eval/RESULTS.md (Phase 6)"
+	@echo "  make test-e2e       Run Playwright end-to-end RAG test against localhost:3000"
+	@echo "  make eval           Run RAG evaluation benchmark suite -> eval/RESULTS.md"
 
 up:
 	docker compose up --build -d
@@ -41,6 +42,9 @@ test-frontend:
 	cd frontend && npm run test
 
 test: test-backend test-frontend
+
+test-e2e:
+	cd frontend && npm run test:e2e
 
 eval:
 	python eval/benchmarks/run_eval.py

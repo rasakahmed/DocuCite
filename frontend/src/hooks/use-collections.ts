@@ -11,6 +11,8 @@ export function useCollections() {
   return useQuery({
     queryKey: COLLECTIONS_QUERY_KEY,
     queryFn: () => collectionService.list(),
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 

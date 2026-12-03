@@ -37,6 +37,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-docucite}:${POSTGRES_PASSWORD:-docucite_local_dev}@db:5432/${POSTGRES_DB:-docucite}
       STORAGE_DIR: /app/storage/uploads
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
@@ -53,7 +54,8 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-DocuCite}
-        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000/api/v1}
+        NEXT_PUBLIC_API_BASE_URL: /api/v1
+        BACKEND_INTERNAL_URL: http://backend:8000
     container_name: docucite-frontend
     restart: unless-stopped
     depends_on:
