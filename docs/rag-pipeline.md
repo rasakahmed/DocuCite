@@ -59,13 +59,13 @@ flowchart TD
 
 ### C. Deterministic Citation Verification (Never Trusting the LLM)
 - **The Problem:** Even at `temperature = 0`, LLMs occasionally invent UUIDs, confuse page numbers between two chunks, or paraphrase a quote that isn't verbatim in the text.
-- **How DocuCite Verifies Every Citation:**
-  1. **Integer Source Aliasing:** We never ask the LLM to output raw UUIDs. Instead, retrieved chunks are passed in the prompt as `[S1]`, `[S2]`, ..., `[Sk]`, mapped server-side in memory to the exact database `DocumentChunk` records retrieved for that query.
-  2. **Four-Check Database Resolution:** For every citation `(source_id, quote)` emitted by the model:
-     - **Check 1 (Retrieved-Set Membership):** Does `source_id` map to a `chunk_id` that was actually in `retrieved_chunk_ids` for this turn?
-     - **Check 2 (Document Ownership & Integrity):** Does `chunk.document_id` belong to a document accessible in the conversation's collection/document scope for `current_user`?
-     - **Check 3 (Authoritative Metadata Overwrite):** `document_id`, `document_name`, and `page_number` are **read directly from the database record**, never from LLM text.
-     - **Check 4 (Quote Substring Verification):** After whitespace normalization (collapsing line breaks/multiple spaces from PDF extraction), does `supporting_quote` actually appear inside `chunk.content`? If so, we record its exact `(char_start, char_end)` inside the chunk. If not, the citation is rejected (or flagged) before reaching the user, and if zero valid citations remain for a factual answer, the response falls back to refusal.
+- **How DocuCite Verifies Every Citation (`app/ai/citation_verification/verifier.py`):**
+  1. **XML-Delimited Source Blocks:** Retrieved chunks are passed in `<document_context>` as `<source index="1" chunk_id="..." document_id="..." document_name="..." page_number="...">...</source>` with `<`, `>`, and `&` escaped so untrusted document text can never break out of `<document_context>`.
+  2. **Four-Check Database Resolution:** Every untrusted `(chunk_id, document_id, page_number, supporting_quote)` emitted by the model is checked against the authoritative `StoredChunkRecord`s retrieved for that turn:
+     - **Check 1 (Retrieved-Set Membership):** `chunk_id` must parse as a valid UUID and belong to `retrieved_chunk_ids` for this turn (blocks forged/memorized IDs).
+     - **Check 2 (Document & Tenant Match):** `document_id` must match `stored_chunk.document_id` and `stored_chunk.user_id == current_user.id`.
+     - **Check 3 (Exact Page Match):** `page_number` must equal `stored_chunk.page_number` (blocks off-by-one or cross-chunk page hallucinations), and `document_name` is populated exclusively from PostgreSQL.
+     - **Check 4 (Quote Substring & Exact Offset Mapping):** After typography/whitespace normalization (collapsing PDF line wraps while maintaining an index map back to raw characters), `supporting_quote` must appear inside `stored_chunk.content`; the verifier slices the **exact raw substring** `content[char_start:char_end]`. Failed citations are stripped, surviving `[n]` inline markers are renumbered sequentially (`1..m`), and if zero verified citations survive, the answer deterministically falls back to `"I couldn't find this information in your documents."` with `0` citations.
 
 ### D. Evidence-Sufficiency Refusal
 - Relying on a magic cosine similarity cutoff (e.g., `cosine > 0.45`) fails in practice because embedding similarity measures *topical relatedness*, not *answerability* (a chunk asking *"What was Q4 churn?"* has high cosine similarity to the user's question *"What was Q4 churn?"* even if the chunk never states the number).

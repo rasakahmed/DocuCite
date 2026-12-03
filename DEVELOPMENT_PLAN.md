@@ -116,17 +116,21 @@
   - Login & Register pages (`React Hook Form` + `Zod`), responsive `AppShell` sidebar, Dashboard, Documents (drag-and-drop multi-file upload, auto-polling status badges, reprocess, delete), and Collections workspace
   - Chat workspace with collection/single-document scope selector, retrieval mode switcher (`hybrid` / `vector` / `keyword`), SSE live streaming, clickable inline `[n]` citations, Citation Panel, and `react-pdf` / TXT `DocumentViewer` opening at the exact cited page
   - Vitest component, form-validation, viewer, and SSE parser tests (`10` tests across `3` suites)
-- [x] **Phase 6 — Evaluation Harness, Dataset (50+ Q&A), Experiments & `RESULTS.md`** *(Completed — awaiting user review & approval)*
+- [x] **Phase 6 — Evaluation Harness, Dataset (50+ Q&A), Experiments & `RESULTS.md`** *(Completed & pushed to `rasakahmed/DocuCite`)*
   - Curated 4 open-access technical PDFs (`60` pages: DPR 2020, RAG 2020, RFC 8725, RFC 9068) and `54` manually page-verified Q&A pairs (`34` single-doc, `10` multi-doc synthesis, `10` unanswerable refusal probes) in `eval/datasets/`
   - Implemented `app/ai/evaluation/{metrics.py,judge.py}` (`Recall@K`, `Precision@K`, `Hit Rate@K`, `MRR`, `p50`/`p95` latency, citation page correctness, refusal accuracy, and fixed-rubric `LLMJudge` `docucite-rubric-v1.0` with documented limitations) + unit tests (`test_evaluation_metrics.py`)
   - Built one-command benchmark runner (`make eval` / `eval/benchmarks/run_eval.py`) and executed live `pgvector` + `all-MiniLM-L6-v2` experiments `(A)` Vector-only, `(B)` Keyword-only, `(C)` Hybrid RRF (`500/80`), and `(E)` Smaller-chunk Hybrid RRF (`250/40`), writing real measured results to `eval/RESULTS.md` and `eval/benchmarks/latest_run.json`
-- [ ] **Phase 7 — Hardening, Security Tests, Playwright E2E, Deployment & README Polish** *(Pending)*
+- [x] **Phase 7 — Hardening, Security Tests, Playwright E2E, Deployment & README Polish** *(Completed — awaiting user review & MVP sign-off)*
+  - Added dependency-free `SlidingWindowRateLimiter` (`HTTP 429` + `Retry-After`) across Auth, Upload/Reprocess, and Chat/Retrieval routes + HTTP security headers (`nosniff`, `SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`) + unit/integration tests (`test_security_and_rate_limit.py`)
+  - Added deterministic `LLM_PROVIDER=extractive` zero-key CI/E2E adapter exercising the full real ingestion, `pgvector` + FTS Hybrid RRF, 4-check `CitationVerifier`, and SSE pipeline
+  - Optimized Dockerfiles + `.dockerignore` files, fixed Next.js standalone build-time `BACKEND_INTERNAL_URL` proxy wiring, and verified full one-command `docker compose up --build -d` across `db`, `backend`, and `frontend`
+  - Built and verified the full Playwright E2E test (`frontend/e2e/rag-workflow.spec.ts`), wired E2E into GitHub Actions CI, captured real UI screenshots (`docs/screenshots/`), and wrote comprehensive portfolio `README.md` with Mermaid diagrams, interview defense notes, and empirical benchmark analysis
 - [ ] **Phase 8 — Stretch Features** *(Strictly gated on MVP sign-off)*
 
 ---
 
-## 7. Known Limitations (Current State after Phase 6)
+## 7. Known Limitations (Current State after Phase 7 — Complete MVP)
 
-- Retrieval & chunk-size experiments (`A`, `B`, `C`, `E`) are executed live against PostgreSQL 16 + `pgvector` and CPU `all-MiniLM-L6-v2`; live LLM answer-generation and `LLMJudge` scoring in `eval/RESULTS.md` are automatically skipped when `LLM_API_KEY` is unset in `.env` (zero fabricated or estimated numbers). Configuring a free-tier `LLM_API_KEY` (`gemini` or `groq`) and re-running `make eval` populates Section 3 of `eval/RESULTS.md`.
-- Rate limiting, security load tests, the Playwright end-to-end flow, full Docker Compose production smoke test, and final `README.md` polish with diagrams and evaluation tables are scheduled for Phase 7.
-- Native `make` is not pre-installed on this Windows host; `Makefile` works in WSL/Git Bash/Linux/macOS/CI, and native PowerShell commands are documented alongside `make` targets in `README.md` and `eval/README.md`.
+- Live LLM answer-generation and `LLMJudge` scoring in `eval/RESULTS.md` are skipped when `LLM_API_KEY` is unset in `.env` (zero fabricated or estimated numbers); setting a free-tier `LLM_API_KEY` (`gemini` or `groq`) and re-running `make eval` populates Section 3 of `eval/RESULTS.md`.
+- `FastAPI BackgroundTasks` and `SlidingWindowRateLimiter` run in-process (ideal for single-instance \$0 MVP deployments; horizontal multi-replica scaling would move both to Redis).
+- Scanned image-only PDFs without an embedded text layer fail cleanly with an explicit message (OCR is deferred beyond MVP), and stretch features (cross-encoder reranking, bounding-box highlights, research notes) remain gated until explicit user sign-off.

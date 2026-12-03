@@ -53,3 +53,18 @@ Base prefix: `/api/v1`
 | `DELETE` | `/api/v1/conversations/{conversation_id}` | User | Delete conversation and cascaded messages/citations. |
 | `POST` | `/api/v1/conversations/{conversation_id}/messages` | User | Ask grounded question; returns persisted answer + verified citations (or exact refusal). |
 | `POST` | `/api/v1/conversations/{conversation_id}/messages/stream` | User | Ask grounded question via Server-Sent Events (`status`, `metadata`, `delta`, `citations`, `done`). |
+
+---
+
+## 3. Rate Limiting & HTTP Security Headers
+
+- **In-Memory Sliding Window Rate Limiter (`app/core/rate_limit.py`):**
+  - `auth` (`/auth/register`, `/auth/login`): default `20` requests / minute / IP (`RATE_LIMIT_AUTH_PER_MINUTE`)
+  - `upload` (`/documents/upload`, `/documents/{id}/reprocess`): default `30` requests / minute / IP (`RATE_LIMIT_UPLOAD_PER_MINUTE`)
+  - `chat` (`/conversations/{id}/messages`, `/conversations/{id}/messages/stream`, `/retrieval/search`): default `30` requests / minute / IP (`RATE_LIMIT_CHAT_PER_MINUTE`)
+  - Exceeding a bucket returns `HTTP 429 Too Many Requests` (`code: "RATE_LIMIT_EXCEEDED"`) with a standard `Retry-After: <seconds>` response header.
+- **Security Headers Middleware (`app/main.py`):**
+  - `X-Content-Type-Options: nosniff`
+  - `X-Frame-Options: SAMEORIGIN`
+  - `Referrer-Policy: strict-origin-when-cross-origin`
+  - `Permissions-Policy: geolocation=(), microphone=(), camera=()`
