@@ -21,6 +21,7 @@ _CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 _RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 
 _DEFAULT_BASE_URLS: dict[str, str] = {
+    "openai": "https://api.openai.com/v1",
     "groq": "https://api.groq.com/openai/v1",
     "ollama": "http://localhost:11434/v1",
     "openai_compatible": "https://api.openai.com/v1",
@@ -232,16 +233,25 @@ class OpenAICompatibleLLMClient:
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
 
+        is_openai_host = self._provider == "openai" or "api.openai.com" in self._base_url
+        is_reasoning_model = self._model.startswith(("gpt-5", "o1", "o3", "o4"))
+        resolved_tokens = self._default_max_tokens if max_tokens is None else max_tokens
+        resolved_temp = self._default_temperature if temperature is None else temperature
+
         payload: dict[str, Any] = {
             "model": self._model,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
-            "temperature": self._default_temperature if temperature is None else temperature,
-            "max_tokens": self._default_max_tokens if max_tokens is None else max_tokens,
             "response_format": {"type": "json_object"},
         }
+        if is_openai_host:
+            payload["max_completion_tokens"] = resolved_tokens
+        else:
+            payload["max_tokens"] = resolved_tokens
+        if not is_reasoning_model:
+            payload["temperature"] = resolved_temp
         data = await _post_with_retries(url=url, headers=headers, payload=payload)
         try:
             raw_text = str(data["choices"][0]["message"]["content"])
