@@ -66,7 +66,7 @@ export function UploadDropzone({
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-card p-5">
+    <div className="space-y-4 rounded-3xl border border-border/75 bg-background/45 p-5">
       <div
         role="button"
         tabIndex={0}
@@ -85,18 +85,21 @@ export function UploadDropzone({
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          "flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-6 py-7 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           isDragging
-            ? "border-accent bg-accent/5"
-            : "border-border hover:bg-muted/40"
+            ? "border-accent bg-accent/8 scale-[1.005]"
+            : "border-border/85 bg-card/70 hover:border-accent/45 hover:bg-card"
         )}
       >
-        <FileUp className="mb-2 h-6 w-6 text-muted-foreground" aria-hidden="true" />
-        <p className="text-sm font-medium">
-          Drag and drop PDF or TXT files, or <span className="underline">browse</span>
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+          <FileUp className="h-6 w-6" aria-hidden="true" />
+        </div>
+        <p className="text-sm font-semibold text-foreground">
+          Drop PDF or TXT sources here, or{" "}
+          <span className="text-accent underline underline-offset-2">browse files</span>
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Multi-file upload · Up to {MAX_UPLOAD_SIZE_MB} MB per file · Private storage
+          Multi-file upload · Up to {MAX_UPLOAD_SIZE_MB} MB per file · Page-preserving indexing
         </p>
         <input
           ref={inputRef}
@@ -110,20 +113,20 @@ export function UploadDropzone({
       </div>
 
       {validationError ? (
-        <p role="alert" className="text-xs font-medium text-red-600">
+        <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
           {validationError}
         </p>
       ) : null}
 
       {selectedFiles.length > 0 ? (
-        <div className="space-y-3 pt-1">
-          <ul className="divide-y divide-border rounded-md border border-border">
+        <div className="space-y-3.5 pt-1">
+          <ul className="divide-y divide-border/70 rounded-2xl border border-border/80 bg-card">
             {selectedFiles.map((file, idx) => (
               <li
                 key={`${file.name}-${idx}`}
-                className="flex items-center justify-between px-3 py-2 text-xs"
+                className="flex items-center justify-between px-4 py-2.5 text-xs"
               >
-                <span className="truncate font-medium">
+                <span className="truncate font-semibold">
                   {file.name}{" "}
                   <span className="font-normal text-muted-foreground">
                     ({formatBytes(file.size)})
@@ -133,7 +136,7 @@ export function UploadDropzone({
                   type="button"
                   onClick={() => removeFileAt(idx)}
                   aria-label={`Remove ${file.name}`}
-                  className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -142,7 +145,7 @@ export function UploadDropzone({
           </ul>
 
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Label htmlFor="upload-collection-select" className="text-xs">
                 Add to collection (optional)
               </Label>
@@ -150,7 +153,7 @@ export function UploadDropzone({
                 id="upload-collection-select"
                 value={collectionId}
                 onChange={(e) => setCollectionId(e.target.value)}
-                className="flex h-9 rounded-md border border-border bg-card px-3 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-9 rounded-full border border-border/85 bg-card px-3.5 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="">None (Documents library only)</option>
                 {collections.map((col) => (

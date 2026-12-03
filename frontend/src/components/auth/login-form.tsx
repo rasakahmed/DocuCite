@@ -26,11 +26,13 @@ export function LoginForm({ onSubmit, isPending = false, serverError }: LoginFor
   });
 
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader className="space-y-1">
-        <CardTitle className="text-xl">Sign in to DocuCite</CardTitle>
+    <Card className="w-full max-w-md rounded-3xl p-2 shadow-sm">
+      <CardHeader className="space-y-1.5 pb-4">
+        <CardTitle className="text-2xl font-bold tracking-tight">
+          Sign in to DocuCite
+        </CardTitle>
         <CardDescription>
-          Ask questions grounded strictly in your uploaded documents.
+          Open your notebooks and ask questions grounded strictly in your sources.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -38,7 +40,7 @@ export function LoginForm({ onSubmit, isPending = false, serverError }: LoginFor
           {serverError ? (
             <div
               role="alert"
-              className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800 dark:border-red-500/30 dark:bg-red-500/12 dark:text-red-300"
             >
               {serverError}
             </div>
@@ -54,7 +56,7 @@ export function LoginForm({ onSubmit, isPending = false, serverError }: LoginFor
               {...register("email")}
             />
             {errors.email ? (
-              <p role="alert" className="text-xs text-red-600">
+              <p role="alert" className="text-xs text-red-600 dark:text-red-400">
                 {errors.email.message}
               </p>
             ) : null}
@@ -70,19 +72,19 @@ export function LoginForm({ onSubmit, isPending = false, serverError }: LoginFor
               {...register("password")}
             />
             {errors.password ? (
-              <p role="alert" className="text-xs text-red-600">
+              <p role="alert" className="text-xs text-red-600 dark:text-red-400">
                 {errors.password.message}
               </p>
             ) : null}
           </div>
 
-          <Button type="submit" className="w-full" disabled={isPending}>
+          <Button type="submit" variant="accent" size="lg" className="mt-1 w-full" disabled={isPending}>
             {isPending ? "Signing in..." : "Sign in"}
           </Button>
 
-          <p className="text-center text-xs text-muted-foreground">
+          <p className="pt-1 text-center text-xs text-muted-foreground">
             New to DocuCite?{" "}
-            <Link href="/register" className="font-medium text-foreground underline">
+            <Link href="/register" className="font-semibold text-accent hover:underline">
               Create an account
             </Link>
           </p>

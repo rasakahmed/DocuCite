@@ -4,21 +4,38 @@
 
 @layer base {
   :root {
-    --background: 0 0% 99%;
-    --foreground: 240 10% 8%;
+    --background: 224 36% 96%;
+    --foreground: 224 30% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 8%;
-    --muted: 240 5% 96%;
-    --muted-foreground: 240 4% 42%;
-    --accent: 221 83% 53%;
+    --card-foreground: 224 30% 11%;
+    --muted: 224 28% 92.5%;
+    --muted-foreground: 220 13% 43%;
+    --accent: 235 82% 58%;
     --accent-foreground: 0 0% 100%;
-    --primary: 240 6% 12%;
-    --primary-foreground: 0 0% 98%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 6% 90%;
-    --ring: 221 83% 53%;
-    --radius: 0.5rem;
+    --primary: 226 32% 14%;
+    --primary-foreground: 0 0% 99%;
+    --destructive: 0 74% 52%;
+    --destructive-foreground: 0 0% 99%;
+    --border: 222 22% 88.5%;
+    --ring: 235 82% 58%;
+    --radius: 0.875rem;
+  }
+
+  .dark {
+    --background: 226 30% 7.5%;
+    --foreground: 220 25% 95%;
+    --card: 225 25% 11.5%;
+    --card-foreground: 220 25% 95%;
+    --muted: 225 20% 16.5%;
+    --muted-foreground: 220 14% 64%;
+    --accent: 232 85% 65%;
+    --accent-foreground: 0 0% 100%;
+    --primary: 220 28% 94%;
+    --primary-foreground: 226 32% 10%;
+    --destructive: 0 70% 56%;
+    --destructive-foreground: 0 0% 99%;
+    --border: 224 18% 19.5%;
+    --ring: 232 85% 65%;
   }
 
   * {
@@ -26,6 +43,25 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground antialiased selection:bg-accent/20 selection:text-foreground;
   }
+}
+
+/* Subtle NotebookLM-style scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.45);
 }

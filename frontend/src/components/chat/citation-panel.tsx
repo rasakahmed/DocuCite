@@ -23,14 +23,16 @@ export function CitationPanel({
   return (
     <aside
       aria-label="Citation source inspector"
-      className="flex h-full w-full flex-col border-l border-border bg-card lg:w-[420px] shrink-0"
+      className="flex h-full w-full shrink-0 flex-col overflow-hidden border-l border-border/75 bg-card md:rounded-3xl md:border lg:w-[430px] shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:shadow-none"
     >
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <BookOpenCheck className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+      <div className="flex items-center justify-between border-b border-border/70 px-4 py-3.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent">
+            <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
+          </div>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold">
-              {active ? active.document_name : "Verified Sources"}
+            <h2 className="truncate text-sm font-bold tracking-tight">
+              {active ? active.document_name : "Source Guide"}
             </h2>
             <p className="text-[11px] text-muted-foreground">
               {citations.length} verified {citations.length === 1 ? "citation" : "citations"}
@@ -40,6 +42,7 @@ export function CitationPanel({
         <Button
           variant="ghost"
           size="icon"
+          className="h-8 w-8"
           aria-label="Close citation panel"
           onClick={onClose}
         >
@@ -57,10 +60,10 @@ export function CitationPanel({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectCitation(item)}
-                  className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`rounded-full border px-3 py-1 font-mono text-xs font-medium transition-all ${
                     isCurrent
-                      ? "border-accent bg-accent text-accent-foreground"
-                      : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
+                      ? "border-accent bg-accent text-accent-foreground shadow-xs"
+                      : "border-border/80 bg-muted/45 text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   [{item.citation_index}] p.{item.page_number}
@@ -73,8 +76,8 @@ export function CitationPanel({
         {active ? (
           <DocumentViewer citation={active} />
         ) : (
-          <p className="py-10 text-center text-xs text-muted-foreground">
-            Click any inline citation badge [1] in an answer to inspect its exact source
+          <p className="py-12 text-center text-xs leading-relaxed text-muted-foreground">
+            Click any inline citation pill [1] in an answer to inspect its exact source
             page and verified quote.
           </p>
         )}

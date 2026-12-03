@@ -53,13 +53,16 @@ Standard LLM chat interfaces struggle on dense research papers, technical specif
 
 ## 3. Workspace Screenshots
 
-### Grounded Chat, Inline `[n]` Citations & Exact-Page PDF Viewer
+### Grounded Notebook Studio, Inline `[n]` Citations & Exact-Page PDF Viewer (Light Mode)
 ![Chat Workspace and Verified Citation PDF Viewer](./docs/screenshots/03-chat-citation-viewer.png)
+
+### Grounded Notebook Studio & Citation Inspector (Dark Mode)
+![Dark Mode Chat Studio](./docs/screenshots/04-chat-studio-dark.png)
 
 ### Workspace Overview Dashboard
 ![Workspace Dashboard](./docs/screenshots/01-dashboard-overview.png)
 
-### Document Library & Background Ingestion Status
+### Sources Library & Background Ingestion Status
 ![Documents Library](./docs/screenshots/02-documents-library.png)
 
 ---
@@ -391,7 +394,7 @@ All configuration lives in [`.env.example`](./.env.example); zero secrets are ha
 | `RETRIEVAL_DEFAULT_MODE` | `hybrid` | Default retrieval strategy (`vector` \| `keyword` \| `hybrid`). |
 | `RETRIEVAL_TOP_K` / `RETRIEVAL_CANDIDATE_K` / `RRF_K` | `6` / `20` / `60` | Final chunk cutoff, per-arm candidate pool size, and RRF smoothing constant. |
 | `RATE_LIMIT_ENABLED` | `true` | Enables sliding-window rate limits (`RATE_LIMIT_AUTH_PER_MINUTE=20`, `UPLOAD=30`, `CHAT=30`). |
-| `LLM_PROVIDER` | `gemini` | `gemini` \| `groq` \| `openai_compatible` \| `ollama` \| `extractive`. |
+| `LLM_PROVIDER` | `gemini` | `gemini` \| `openai` \| `groq` \| `openai_compatible` \| `ollama` \| `extractive`. |
 | `LLM_MODEL` | `gemini-2.5-flash` | Target model identifier for generation and query rewriting. |
 | `LLM_API_KEY` | *(empty)* | API key for hosted LLM provider (never committed to Git). |
 

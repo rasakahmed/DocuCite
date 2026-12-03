@@ -98,12 +98,12 @@ export default function CollectionsPage() {
   const availableDocs = (allDocsData?.items ?? []).filter((d) => !memberIds.has(d.id));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-6 py-7">
+    <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Collections</h1>
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Collections</h1>
           <p className="text-sm text-muted-foreground">
-            Group documents into focused knowledge bases for multi-document Q&A.
+            Group sources into independent notebooks for multi-document research and synthesis.
           </p>
         </div>
         <Button
@@ -121,8 +121,8 @@ export default function CollectionsPage() {
 
       {isLoading ? (
         <div className="grid gap-6 md:grid-cols-3">
-          <Skeleton className="h-48" />
-          <Skeleton className="h-64 md:col-span-2" />
+          <Skeleton className="h-48 rounded-2xl" />
+          <Skeleton className="h-64 rounded-2xl md:col-span-2" />
         </div>
       ) : !listData || listData.items.length === 0 ? (
         <EmptyState
@@ -130,7 +130,7 @@ export default function CollectionsPage() {
           title="No collections created yet"
           description="Create a collection to organize documents by course, project, or paper topic."
           action={
-            <Button size="sm" onClick={() => setCreateOpen(true)}>
+            <Button size="sm" variant="accent" onClick={() => setCreateOpen(true)}>
               Create your first collection
             </Button>
           }
@@ -138,7 +138,7 @@ export default function CollectionsPage() {
       ) : (
         <div className="grid gap-6 md:grid-cols-3">
           {/* Left Collections List */}
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {listData.items.map((col) => {
               const active = col.id === selectedId;
               return (
@@ -146,20 +146,20 @@ export default function CollectionsPage() {
                   key={col.id}
                   type="button"
                   onClick={() => setSelectedId(col.id)}
-                  className={`w-full rounded-lg border p-3.5 text-left transition-colors ${
+                  className={`w-full rounded-2xl border p-4 text-left transition-all ${
                     active
-                      ? "border-foreground/30 bg-card shadow-sm"
-                      : "border-border bg-card/50 hover:bg-card"
+                      ? "border-accent/55 bg-accent/8 shadow-xs"
+                      : "border-border/75 bg-background/45 hover:border-border hover:bg-card"
                   }`}
                 >
-                  <p className="truncate text-sm font-medium">{col.name}</p>
+                  <p className="truncate text-sm font-semibold">{col.name}</p>
                   {col.description ? (
                     <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
                       {col.description}
                     </p>
                   ) : null}
-                  <p className="mt-2 text-[11px] text-muted-foreground">
-                    {col.ready_document_count}/{col.document_count} ready documents
+                  <p className="mt-2.5 font-mono text-[11px] text-muted-foreground">
+                    {col.ready_document_count}/{col.document_count} ready sources
                   </p>
                 </button>
               );
@@ -167,7 +167,7 @@ export default function CollectionsPage() {
           </div>
 
           {/* Right Selected Collection Workspace */}
-          <Card className="md:col-span-2">
+          <Card className="bg-background/40 md:col-span-2">
             {detailLoading || !detail ? (
               <CardContent className="space-y-3 p-6">
                 <Skeleton className="h-6 w-48" />
