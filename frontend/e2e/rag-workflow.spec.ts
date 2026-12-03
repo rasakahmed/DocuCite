@@ -98,6 +98,23 @@ test("full RAG journey: register -> collection -> upload PDFs -> wait ready -> c
     });
   }
 
+  // Verify Dark Mode toggle switches documentElement class cleanly and capture Dark Studio view
+  const darkThemeBtn = page.getByRole("button", { name: "Dark", exact: true });
+  await darkThemeBtn.click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+
+  if (CAPTURE_SCREENSHOTS) {
+    await page.waitForTimeout(300);
+    await page.screenshot({
+      path: path.join(SCREENSHOTS_DIR, "04-chat-studio-dark.png"),
+      fullPage: false,
+    });
+  }
+
+  // Switch back to Light Mode and verify
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+
   // 6. Navigate to Dashboard, verify live counts, and revisit persisted conversation
   await page.getByRole("link", { name: "Dashboard" }).first().click();
   await expect(page).toHaveURL(/\/dashboard/);

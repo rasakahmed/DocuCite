@@ -75,9 +75,9 @@ class Settings(BaseSettings):
     rate_limit_chat_per_minute: int = Field(default=30, ge=1, le=1000)
 
     # LLM Generation Provider Abstraction
-    llm_provider: Literal["gemini", "groq", "openai_compatible", "ollama", "extractive"] = (
-        "gemini"
-    )
+    llm_provider: Literal[
+        "gemini", "openai", "groq", "openai_compatible", "ollama", "extractive"
+    ] = "gemini"
     llm_model: str = "gemini-2.5-flash"
     llm_api_key: str = ""
     llm_base_url: str = ""

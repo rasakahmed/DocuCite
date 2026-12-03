@@ -13,7 +13,10 @@ export function DocumentStatusBadge({ status }: { status: DocumentStatus }) {
   }
   if (status === "processing") {
     return (
-      <Badge variant="secondary" className="gap-1 border-blue-200 bg-blue-50 text-blue-800">
+      <Badge
+        variant="secondary"
+        className="gap-1 border-blue-200/90 bg-blue-50 text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/12 dark:text-blue-300"
+      >
         <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
         Processing
       </Badge>

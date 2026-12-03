@@ -36,7 +36,7 @@ export default function PdfPageCanvas({ fileUrl, initialPage }: PdfPageCanvasPro
 
   return (
     <div className="space-y-2.5">
-      <div className="flex items-center justify-between rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-xs">
+      <div className="flex items-center justify-between rounded-full border border-border/80 bg-muted/45 px-2.5 py-1 text-xs">
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
@@ -48,7 +48,7 @@ export default function PdfPageCanvas({ fileUrl, initialPage }: PdfPageCanvasPro
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </Button>
-          <span className="px-1.5 font-mono text-xs" data-testid="viewer-page-indicator">
+          <span className="px-2 font-mono text-xs font-medium" data-testid="viewer-page-indicator">
             Page {pageNumber}
             {numPages > 0 ? ` / ${numPages}` : ""}
           </span>
@@ -77,7 +77,7 @@ export default function PdfPageCanvas({ fileUrl, initialPage }: PdfPageCanvasPro
           >
             <ZoomOut className="h-3.5 w-3.5" />
           </Button>
-          <span className="w-11 text-center font-mono text-[11px]">
+          <span className="w-11 text-center font-mono text-[11px] font-medium">
             {Math.round(scale * 100)}%
           </span>
           <Button
@@ -93,9 +93,12 @@ export default function PdfPageCanvas({ fileUrl, initialPage }: PdfPageCanvasPro
         </div>
       </div>
 
-      <div className="max-h-[55vh] overflow-auto rounded-md border border-border bg-zinc-100/70 p-2">
+      <div className="max-h-[55vh] overflow-auto rounded-2xl border border-border/80 bg-slate-100/80 p-2.5 dark:bg-slate-900/80">
         {loadError ? (
-          <div role="alert" className="p-4 text-center text-xs text-red-700">
+          <div
+            role="alert"
+            className="p-4 text-center text-xs text-red-700 dark:text-red-400"
+          >
             {loadError}
           </div>
         ) : (
@@ -106,14 +109,15 @@ export default function PdfPageCanvas({ fileUrl, initialPage }: PdfPageCanvasPro
               setPageNumber((prev) => Math.min(Math.max(1, prev), loaded));
             }}
             onLoadError={(err) => setLoadError(err.message || "Unable to load PDF file.")}
-            loading={<Skeleton className="h-80 w-full" />}
+            loading={<Skeleton className="h-80 w-full rounded-xl" />}
           >
             <Page
               pageNumber={pageNumber}
-              width={Math.round(360 * scale)}
+              width={Math.round(355 * scale)}
               renderAnnotationLayer={false}
               renderTextLayer={true}
-              loading={<Skeleton className="h-80 w-full" />}
+              loading={<Skeleton className="h-80 w-full rounded-xl" />}
+              className="mx-auto overflow-hidden rounded-lg shadow-sm"
             />
           </Document>
         )}
